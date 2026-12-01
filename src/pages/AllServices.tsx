@@ -1,16 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ServiceCard } from '../../components/ServiceCard';
+import { ServiceCard, ServiceCardHoverEffect } from '../../components/ServiceCard';
 import { Service } from '../../types';
 import { SERVICES } from '../../constants';
 import api from '../api/axios';
 import { Loader2 } from 'lucide-react';
 
 let cachedAllServices: Service[] | null = null;
+let cachedAllServicesHover: ServiceCardHoverEffect | null = null;
 
 export const AllServices: React.FC = () => {
     const navigate = useNavigate();
     const [services, setServices] = useState<Service[]>(() => cachedAllServices || SERVICES);
+    const [hoverEffect, setHoverEffect] = useState<ServiceCardHoverEffect>(() => cachedAllServicesHover || 'lift-glow');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
@@ -18,10 +20,18 @@ export const AllServices: React.FC = () => {
         let isMounted = true;
         const fetchServices = async () => {
             try {
-                const response = await api.get('/services');
-                if (response.data?.success && Array.isArray(response.data.data) && response.data.data.length > 0) {
-                    cachedAllServices = response.data.data;
-                    if (isMounted) setServices(response.data.data);
+                const [svcRes, settingsRes] = await Promise.allSettled([
+                    api.get('/services'),
+                    api.get('/settings')
+                ]);
+                if (svcRes.status === 'fulfilled' && svcRes.value.data?.success && Array.isArray(svcRes.value.data.data) && svcRes.value.data.data.length > 0) {
+                    cachedAllServices = svcRes.value.data.data;
+                    if (isMounted) setServices(svcRes.value.data.data);
+                }
+                if (settingsRes.status === 'fulfilled' && settingsRes.value.data?.data?.serviceCardHoverEffect) {
+                    const eff = settingsRes.value.data.data.serviceCardHoverEffect as ServiceCardHoverEffect;
+                    cachedAllServicesHover = eff;
+                    if (isMounted) setHoverEffect(eff);
                 }
             } catch (err) {
                 console.warn("Failed to fetch dynamic services, using fallback", err);
@@ -70,11 +80,12 @@ export const AllServices: React.FC = () => {
                     <p className="text-slate-500 dark:text-slate-400 font-bold text-sm md:text-base leading-relaxed max-w-2xl">Browse our complete catalog of government and digital services.</p>
                 </div>
 
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-8">
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 md:gap-6">
                     {services.map((service) => (
                         <ServiceCard
                             key={service.id || (service as any)._id}
                             service={service}
+                            hoverEffect={hoverEffect}
                             onApply={() => navigate(`/apply/${service.id || (service as any)._id}`)}
                         />
                     ))}

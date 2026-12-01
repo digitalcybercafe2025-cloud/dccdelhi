@@ -37,6 +37,23 @@ const settingsSchema = new mongoose.Schema({
     testimonialMinRating: { type: Number, default: 4 },
     testimonialShowAvatar: { type: Boolean, default: true },
     testimonialCardsDesktop: { type: Number, default: 8 },
+    testimonialAnimation: {
+        type: String,
+        enum: ['slide', 'fade-pop', 'zoom', 'flip', 'cascade', 'mixed'],
+        default: 'fade-pop'
+    },
+    testimonialAnimationSpeed: {
+        type: String,
+        enum: ['slow', 'normal', 'fast'],
+        default: 'normal'
+    },
+    testimonialStagger: { type: Boolean, default: true },
+    // Service Card Hover Animation Setting
+    serviceCardHoverEffect: {
+        type: String,
+        enum: ['lift-glow', 'rainbow-border', 'glass-shine', 'tilt-3d', 'border-pulse'],
+        default: 'lift-glow'
+    },
     // Footer Live Trust Stats Settings
     footerStatsEnabled: { type: Boolean, default: true },
     footerStatsMode: { type: String, enum: ['live', 'hybrid', 'custom'], default: 'live' },

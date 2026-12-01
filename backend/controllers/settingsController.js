@@ -26,6 +26,8 @@ const updateSettings = async (req, res) => {
             privacyPolicy, termsAndConditions, disclaimer,
             heroAutoplay, heroInterval, heroShowIndicators, heroShowArrows, heroTransition,
             testimonialAutoplay, testimonialInterval, testimonialMinRating, testimonialShowAvatar, testimonialCardsDesktop,
+            testimonialAnimation, testimonialAnimationSpeed, testimonialStagger,
+            serviceCardHoverEffect,
             footerStatsEnabled, footerStatsMode, happyCustomersBase, happyCustomersCustom, happyCustomersVisible,
             avgRatingCustom, avgRatingVisible, liveCountSource, liveCountBase, liveCountCustom, liveCountVisible
         } = req.body;
@@ -72,6 +74,16 @@ const updateSettings = async (req, res) => {
         if (testimonialMinRating !== undefined) settings.testimonialMinRating = Number(testimonialMinRating) || 4;
         if (testimonialShowAvatar !== undefined) settings.testimonialShowAvatar = Boolean(testimonialShowAvatar);
         if (testimonialCardsDesktop !== undefined) settings.testimonialCardsDesktop = Number(testimonialCardsDesktop) || 8;
+        if (testimonialAnimation !== undefined && ['slide', 'fade-pop', 'zoom', 'flip', 'cascade', 'mixed'].includes(testimonialAnimation)) {
+            settings.testimonialAnimation = testimonialAnimation;
+        }
+        if (testimonialAnimationSpeed !== undefined && ['slow', 'normal', 'fast'].includes(testimonialAnimationSpeed)) {
+            settings.testimonialAnimationSpeed = testimonialAnimationSpeed;
+        }
+        if (testimonialStagger !== undefined) settings.testimonialStagger = Boolean(testimonialStagger);
+        if (serviceCardHoverEffect !== undefined && ['lift-glow', 'rainbow-border', 'glass-shine', 'tilt-3d', 'border-pulse'].includes(serviceCardHoverEffect)) {
+            settings.serviceCardHoverEffect = serviceCardHoverEffect;
+        }
 
         // Footer Live Stats settings
         if (footerStatsEnabled !== undefined) settings.footerStatsEnabled = Boolean(footerStatsEnabled);

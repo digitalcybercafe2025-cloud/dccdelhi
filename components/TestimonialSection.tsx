@@ -1,9 +1,12 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { ChevronLeft, ChevronRight, Star, CheckCircle2, Users, ShieldCheck } from 'lucide-react';
 import { Testimonial } from '../types';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Autoplay, Navigation, Pagination } from 'swiper/modules';
 import { getMediaUrl } from '../src/api/axios';
+
+export type TestimonialAnimationMode = 'slide' | 'fade-pop' | 'zoom' | 'flip' | 'cascade' | 'mixed';
+export type TestimonialAnimationSpeed = 'slow' | 'normal' | 'fast';
 
 export interface TestimonialDisplaySettings {
   autoplay?: boolean;
@@ -11,6 +14,9 @@ export interface TestimonialDisplaySettings {
   minRating?: number;
   showAvatar?: boolean;
   cardsDesktop?: number;
+  animation?: TestimonialAnimationMode;
+  animationSpeed?: TestimonialAnimationSpeed;
+  stagger?: boolean;
 }
 
 export interface TestimonialSummaryStats {
@@ -58,6 +64,14 @@ const CARD_ACCENTS = [
   }
 ];
 
+const SPEED_CONFIG: Record<TestimonialAnimationSpeed, { enterMs: number; exitMs: number; staggerMs: number }> = {
+  slow: { enterMs: 750, exitMs: 460, staggerMs: 90 },
+  normal: { enterMs: 520, exitMs: 320, staggerMs: 60 },
+  fast: { enterMs: 340, exitMs: 220, staggerMs: 35 }
+};
+
+const MIXED_POOL: Array<'fade-pop' | 'zoom' | 'flip' | 'cascade'> = ['fade-pop', 'zoom', 'flip', 'cascade'];
+
 const getCardsPerSlide = (width: number, desktopTarget: number) => {
   if (width < 640) return 2; // Compact 2 stacked cards on Mobile
   if (width < 1024) return 4; // 2x2 grid on Tablet
@@ -75,10 +89,21 @@ export const TestimonialSection: React.FC<TestimonialSectionProps> = ({
   const minRating = Number(settings?.minRating) || 1;
   const showAvatar = settings?.showAvatar !== undefined ? settings.showAvatar : true;
   const desktopTarget = Number(settings?.cardsDesktop) === 4 ? 4 : 8;
+  const animationMode: TestimonialAnimationMode = settings?.animation || 'fade-pop';
+  const animationSpeed: TestimonialAnimationSpeed = settings?.animationSpeed || 'normal';
+  const staggerEnabled = settings?.stagger !== undefined ? settings.stagger : true;
+
+  const speedCfg = SPEED_CONFIG[animationSpeed] || SPEED_CONFIG.normal;
 
   const [cardsPerSlide, setCardsPerSlide] = useState<number>(() =>
     typeof window !== 'undefined' ? getCardsPerSlide(window.innerWidth, desktopTarget) : 8
   );
+  const [activeSlideIdx, setActiveSlideIdx] = useState(0);
+  const [rotationOffset, setRotationOffset] = useState(0);
+  const [phase, setPhase] = useState<'enter' | 'exit'>('enter');
+  const [cycleCount, setCycleCount] = useState(0);
+  const [isHovered, setIsHovered] = useState(false);
+  const exitTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     const handleResize = () => {
@@ -117,6 +142,71 @@ export const TestimonialSection: React.FC<TestimonialSectionProps> = ({
     return chunks;
   }, [activeTestimonials, cardsPerSlide]);
 
+  useEffect(() => {
+    if (activeSlideIdx >= slides.length) {
+      setActiveSlideIdx(0);
+    }
+  }, [slides.length, activeSlideIdx]);
+
+  const triggerAnimatedTransition = useCallback(
+    (nextIndexFn: (prev: number) => number, shouldRotateSinglePage = false) => {
+      if (phase === 'exit') return;
+      if (exitTimerRef.current) window.clearTimeout(exitTimerRef.current);
+
+      setPhase('exit');
+      const totalStaggerWait = staggerEnabled
+        ? Math.min(cardsPerSlide, activeTestimonials.length) * (speedCfg.staggerMs * 0.5)
+        : 0;
+
+      exitTimerRef.current = window.setTimeout(() => {
+        if (shouldRotateSinglePage && slides.length <= 1 && activeTestimonials.length > 1) {
+          setRotationOffset((prev) => (prev + 1) % activeTestimonials.length);
+        } else {
+          setActiveSlideIdx(nextIndexFn);
+        }
+        setCycleCount((c) => c + 1);
+        setPhase('enter');
+      }, speedCfg.exitMs + totalStaggerWait);
+    },
+    [phase, staggerEnabled, cardsPerSlide, activeTestimonials.length, speedCfg, slides.length]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (exitTimerRef.current) window.clearTimeout(exitTimerRef.current);
+    };
+  }, []);
+
+  // Auto-play timer for non-slide (card-level animation) modes
+  useEffect(() => {
+    if (animationMode === 'slide' || !autoplayEnabled || isHovered || activeTestimonials.length <= 1) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      if (slides.length > 1) {
+        triggerAnimatedTransition((prev) => (prev + 1) % slides.length, false);
+      } else {
+        triggerAnimatedTransition((prev) => prev, true);
+      }
+    }, autoplayDelayMs);
+
+    return () => window.clearInterval(timer);
+  }, [animationMode, autoplayEnabled, autoplayDelayMs, isHovered, slides.length, activeTestimonials.length, triggerAnimatedTransition]);
+
+  const displayedAnimatedCards = useMemo(() => {
+    if (slides.length > 1) {
+      return slides[activeSlideIdx] || slides[0] || [];
+    }
+    if (activeTestimonials.length <= 1 || rotationOffset === 0) {
+      return activeTestimonials;
+    }
+    return [
+      ...activeTestimonials.slice(rotationOffset),
+      ...activeTestimonials.slice(0, rotationOffset)
+    ];
+  }, [slides, activeSlideIdx, activeTestimonials, rotationOffset]);
+
   const computedAvgRating = useMemo(() => {
     if (summaryStats?.avgRating && summaryStats.avgRating > 0) {
       return summaryStats.avgRating.toFixed(1);
@@ -140,6 +230,120 @@ export const TestimonialSection: React.FC<TestimonialSectionProps> = ({
       ? `${summaryStats.servicesCompleted.toLocaleString('en-IN')}+`
       : '1000+';
 
+  const getGridColsClass = () => {
+    if (cardsPerSlide <= 2) return 'grid-cols-1';
+    if (cardsPerSlide === 4) return 'grid-cols-2 lg:grid-cols-4';
+    if (cardsPerSlide === 6) return 'grid-cols-3';
+    return 'grid-cols-4';
+  };
+
+  const renderCard = (t: Testimonial, idx: number, globalOffset: number, animated: boolean) => {
+    const accent = CARD_ACCENTS[(globalOffset + idx) % CARD_ACCENTS.length];
+    const photoSrc = (t as any).photo_url || (t as any).image || (t as any).photo;
+    const ratingVal = Math.min(5, Math.max(1, Number(t.rating) || 5));
+
+    const effectiveMode =
+      animationMode === 'mixed'
+        ? MIXED_POOL[(cycleCount + idx) % MIXED_POOL.length]
+        : animationMode;
+
+    const cardDelay = staggerEnabled ? `${idx * speedCfg.staggerMs}ms` : '0ms';
+    const exitDelay = staggerEnabled ? `${idx * Math.round(speedCfg.staggerMs * 0.5)}ms` : '0ms';
+
+    const animClass = animated
+      ? phase === 'exit'
+        ? `dcc-card-exit-${effectiveMode === 'slide' ? 'fade-pop' : effectiveMode}`
+        : `dcc-card-enter-${effectiveMode === 'slide' ? 'fade-pop' : effectiveMode}`
+      : '';
+
+    const animStyle: React.CSSProperties = animated
+      ? {
+          animationDuration: `${phase === 'exit' ? speedCfg.exitMs : speedCfg.enterMs}ms`,
+          animationDelay: phase === 'exit' ? exitDelay : cardDelay,
+          animationFillMode: 'both'
+        }
+      : {};
+
+    return (
+      <article
+        key={`${t.id || (t as any)._id || idx}-${animated ? cycleCount : 'static'}`}
+        style={animStyle}
+        className={`relative overflow-hidden rounded-xl sm:rounded-2xl bg-white dark:bg-slate-900/95 border ${accent.border} p-3 sm:p-3.5 md:p-4 shadow-[0_4px_18px_rgba(15,23,42,0.04)] hover:shadow-[0_10px_28px_rgba(29,100,242,0.09)] transition-shadow duration-300 flex flex-col justify-between min-h-[135px] sm:min-h-[155px] md:min-h-[168px] ${animClass}`}
+      >
+        {/* Pastel Corner Wave Accent */}
+        <div
+          className={`pointer-events-none absolute -bottom-6 -right-6 w-32 h-24 rounded-tl-[60px] bg-gradient-to-tl ${accent.wave} blur-[1px]`}
+        />
+
+        {/* Header: Photo + Name + Verified Badge + Role + Stars */}
+        <div className="relative z-10 flex items-start gap-2.5 sm:gap-3">
+          {showAvatar && (
+            <img
+              src={
+                photoSrc
+                  ? getMediaUrl(photoSrc)
+                  : `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                      t.name || 'Customer'
+                    )}&background=e0e7ff&color=1d4ed8`
+              }
+              alt={t.name}
+              loading="lazy"
+              onError={(e) => {
+                e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                  t.name || 'Customer'
+                )}&background=e0e7ff&color=1d4ed8`;
+              }}
+              className="w-10 h-10 sm:w-11 sm:h-11 md:w-12 md:h-12 rounded-full object-cover ring-2 ring-white dark:ring-slate-800 shadow-sm shrink-0"
+            />
+          )}
+
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1">
+              <h4 className="text-xs sm:text-[13px] md:text-sm font-extrabold text-slate-900 dark:text-white truncate">
+                {t.name}
+              </h4>
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 fill-emerald-500/15 shrink-0" />
+            </div>
+            <p className="text-[10px] sm:text-[11px] font-bold text-[#1d64f2] dark:text-sky-400 truncate leading-tight">
+              {t.designation || (t as any).role || 'Verified Customer'}
+            </p>
+            <div className="flex items-center gap-0.5 mt-1">
+              {[...Array(5)].map((_, sIdx) => (
+                <Star
+                  key={sIdx}
+                  className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${
+                    sIdx < ratingVal
+                      ? 'text-amber-400 fill-amber-400'
+                      : 'text-slate-200 dark:text-slate-700 fill-slate-200 dark:fill-slate-700'
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Quote Text */}
+        <div className="relative z-10 mt-2.5 flex items-start gap-1.5">
+          <span
+            className={`text-lg sm:text-xl font-serif font-black leading-none select-none shrink-0 -mt-0.5 ${accent.quote}`}
+            aria-hidden="true"
+          >
+            “
+          </span>
+          <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 leading-snug sm:leading-relaxed italic line-clamp-3">
+            {t.comment || (t as any).message}
+            <span
+              className={`inline-block ml-1 font-serif font-black not-italic leading-none ${accent.quote}`}
+              aria-hidden="true"
+            >
+              ”
+            </span>
+          </p>
+        </div>
+      </article>
+    );
+  };
+
   return (
     <section
       id="testimonials"
@@ -161,7 +365,8 @@ export const TestimonialSection: React.FC<TestimonialSectionProps> = ({
           margin-top: 16px;
           min-height: 12px;
         }
-        .test-pagination-dots .swiper-pagination-bullet {
+        .test-pagination-dots .swiper-pagination-bullet,
+        .dcc-dot-btn {
           width: 7px;
           height: 7px;
           border-radius: 9999px;
@@ -170,25 +375,80 @@ export const TestimonialSection: React.FC<TestimonialSectionProps> = ({
           margin: 0 !important;
           cursor: pointer;
           transition: all 0.3s ease;
+          border: none;
+          padding: 0;
         }
-        .dark .test-pagination-dots .swiper-pagination-bullet {
+        .dark .test-pagination-dots .swiper-pagination-bullet,
+        .dark .dcc-dot-btn {
           background: #475569 !important;
         }
-        .test-pagination-dots .swiper-pagination-bullet-active {
+        .test-pagination-dots .swiper-pagination-bullet-active,
+        .dcc-dot-btn-active {
           background: #1d64f2 !important;
           width: 18px;
           opacity: 1;
         }
-        .dark .test-pagination-dots .swiper-pagination-bullet-active {
+        .dark .test-pagination-dots .swiper-pagination-bullet-active,
+        .dark .dcc-dot-btn-active {
           background: #38bdf8 !important;
         }
+
+        /* Card Entrance & Exit Keyframes */
+        @keyframes dccEnterFadePop {
+          0% { opacity: 0; transform: scale(0.86) translateY(14px); }
+          70% { opacity: 1; transform: scale(1.025) translateY(-2px); }
+          100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        @keyframes dccExitFadePop {
+          0% { opacity: 1; transform: scale(1) translateY(0); }
+          100% { opacity: 0; transform: scale(0.86) translateY(-10px); }
+        }
+
+        @keyframes dccEnterZoom {
+          0% { opacity: 0; transform: scale(0.65); }
+          75% { opacity: 1; transform: scale(1.04); }
+          100% { opacity: 1; transform: scale(1); }
+        }
+        @keyframes dccExitZoom {
+          0% { opacity: 1; transform: scale(1); }
+          100% { opacity: 0; transform: scale(0.68); }
+        }
+
+        @keyframes dccEnterFlip {
+          0% { opacity: 0; transform: perspective(900px) rotateX(28deg) scale(0.92); }
+          100% { opacity: 1; transform: perspective(900px) rotateX(0deg) scale(1); }
+        }
+        @keyframes dccExitFlip {
+          0% { opacity: 1; transform: perspective(900px) rotateX(0deg) scale(1); }
+          100% { opacity: 0; transform: perspective(900px) rotateX(-24deg) scale(0.92); }
+        }
+
+        @keyframes dccEnterCascade {
+          0% { opacity: 0; transform: translateY(26px); }
+          100% { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes dccExitCascade {
+          0% { opacity: 1; transform: translateY(0); }
+          100% { opacity: 0; transform: translateY(-20px); }
+        }
+
+        .dcc-card-enter-fade-pop { animation-name: dccEnterFadePop; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+        .dcc-card-exit-fade-pop { animation-name: dccExitFadePop; animation-timing-function: ease-in; }
+
+        .dcc-card-enter-zoom { animation-name: dccEnterZoom; animation-timing-function: cubic-bezier(0.22, 1.25, 0.36, 1); }
+        .dcc-card-exit-zoom { animation-name: dccExitZoom; animation-timing-function: ease-in; }
+
+        .dcc-card-enter-flip { animation-name: dccEnterFlip; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+        .dcc-card-exit-flip { animation-name: dccExitFlip; animation-timing-function: ease-in; }
+
+        .dcc-card-enter-cascade { animation-name: dccEnterCascade; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+        .dcc-card-exit-cascade { animation-name: dccExitCascade; animation-timing-function: ease-in; }
       `}</style>
 
       <div className="relative max-w-[1400px] mx-auto">
-        {/* Compact Header (No top pill badge as requested) */}
+        {/* Compact Header (No top pill badge) */}
         <div className="text-center mb-5 sm:mb-7">
           <div className="inline-flex items-center justify-center gap-2 sm:gap-3">
-            {/* Left Golden Laurel */}
             <svg
               viewBox="0 0 28 36"
               fill="none"
@@ -211,7 +471,6 @@ export const TestimonialSection: React.FC<TestimonialSectionProps> = ({
               What Our <span className="text-[#1d64f2] dark:text-sky-400">Customers</span> Say
             </h2>
 
-            {/* Right Golden Laurel */}
             <svg
               viewBox="0 0 28 36"
               fill="none"
@@ -238,20 +497,17 @@ export const TestimonialSection: React.FC<TestimonialSectionProps> = ({
 
           {/* Premium Glassmorphic Trust Summary Pill */}
           <div className="mt-3.5 inline-flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 p-1.5 rounded-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/80 dark:border-white/10 shadow-[0_8px_28px_-6px_rgba(15,23,42,0.1)]">
-            {/* Rating Pill (Gold/Amber) */}
             <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-gradient-to-r from-amber-50 to-orange-50/80 dark:from-amber-500/15 dark:to-orange-500/10 border border-amber-200/70 dark:border-amber-400/20 text-[10px] sm:text-xs font-black text-amber-800 dark:text-amber-300">
               <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400 drop-shadow-[0_1px_3px_rgba(245,158,11,0.45)]" />
               <span>{computedAvgRating} / 5</span>
             </span>
 
-            {/* Happy Customers Pill (Emerald Green) */}
             <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-gradient-to-r from-emerald-50 to-teal-50/80 dark:from-emerald-500/15 dark:to-teal-500/10 border border-emerald-200/75 dark:border-emerald-400/25 text-[10px] sm:text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
               <Users className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>{happyCountLabel} Happy Customers</span>
             </span>
 
-            {/* Services Completed Pill (Royal Blue) */}
             <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-gradient-to-r from-blue-50 to-indigo-50/80 dark:from-blue-500/15 dark:to-indigo-500/10 border border-blue-200/75 dark:border-blue-400/25 text-[10px] sm:text-xs font-extrabold text-blue-700 dark:text-sky-300">
               <ShieldCheck className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400 shrink-0" />
               <span>{servicesCountLabel} Services Completed</span>
@@ -259,158 +515,123 @@ export const TestimonialSection: React.FC<TestimonialSectionProps> = ({
           </div>
         </div>
 
-        {/* Slider Wrapper with Side Arrows */}
-        <div className="relative px-0 sm:px-8 md:px-10">
-          <Swiper
-            key={`${autoplayEnabled}-${autoplayDelayMs}-${cardsPerSlide}-${slides.length}`}
-            modules={[Autoplay, Navigation, Pagination]}
-            spaceBetween={20}
-            slidesPerView={1}
-            loop={slides.length > 1}
-            speed={700}
-            autoplay={
-              autoplayEnabled && slides.length > 1
-                ? {
-                    delay: autoplayDelayMs,
-                    disableOnInteraction: false,
-                    pauseOnMouseEnter: true
-                  }
-                : false
-            }
-            navigation={{
-              prevEl: '.dcc-test-prev',
-              nextEl: '.dcc-test-next'
-            }}
-            pagination={{
-              clickable: true,
-              el: '.test-pagination-dots'
-            }}
-          >
-            {slides.map((group, slideIdx) => (
-              <SwiperSlide key={`slide-${slideIdx}`}>
-                <div
-                  className={`grid gap-2.5 sm:gap-3.5 md:gap-4 ${
-                    cardsPerSlide <= 2
-                      ? 'grid-cols-1'
-                      : cardsPerSlide === 4
-                      ? 'grid-cols-2 lg:grid-cols-4'
-                      : cardsPerSlide === 6
-                      ? 'grid-cols-3'
-                      : 'grid-cols-4'
-                  }`}
+        {/* Display Area: Slide Mode vs Stylish Per-Card Animated Modes */}
+        {animationMode === 'slide' ? (
+          <div className="relative px-0 sm:px-8 md:px-10">
+            <Swiper
+              key={`slide-${autoplayEnabled}-${autoplayDelayMs}-${cardsPerSlide}-${slides.length}`}
+              modules={[Autoplay, Navigation, Pagination]}
+              spaceBetween={20}
+              slidesPerView={1}
+              loop={slides.length > 1}
+              speed={speedCfg.enterMs + 150}
+              autoplay={
+                autoplayEnabled && slides.length > 1
+                  ? {
+                      delay: autoplayDelayMs,
+                      disableOnInteraction: false,
+                      pauseOnMouseEnter: true
+                    }
+                  : false
+              }
+              navigation={{
+                prevEl: '.dcc-test-prev',
+                nextEl: '.dcc-test-next'
+              }}
+              pagination={{
+                clickable: true,
+                el: '.test-pagination-dots'
+              }}
+            >
+              {slides.map((group, slideIdx) => (
+                <SwiperSlide key={`slide-${slideIdx}`}>
+                  <div className={`grid gap-2.5 sm:gap-3.5 md:gap-4 ${getGridColsClass()}`}>
+                    {group.map((t, idx) => renderCard(t, idx, slideIdx * cardsPerSlide, false))}
+                  </div>
+                </SwiperSlide>
+              ))}
+            </Swiper>
+
+            {slides.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  className="dcc-test-prev hidden sm:flex absolute left-0 top-1/2 -translate-y-1/2 z-20 w-8 h-8 md:w-9 md:h-9 rounded-full bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-white/10 shadow-md items-center justify-center text-slate-600 dark:text-slate-200 hover:text-blue-600 dark:hover:text-sky-400 hover:scale-105 transition-all cursor-pointer"
+                  aria-label="Previous testimonials"
                 >
-                  {group.map((t, idx) => {
-                    const accent = CARD_ACCENTS[(slideIdx * cardsPerSlide + idx) % CARD_ACCENTS.length];
-                    const photoSrc =
-                      (t as any).photo_url || (t as any).image || (t as any).photo;
-                    const ratingVal = Math.min(5, Math.max(1, Number(t.rating) || 5));
+                  <ChevronLeft className="w-4 h-4 md:w-5 md:h-5" />
+                </button>
+                <button
+                  type="button"
+                  className="dcc-test-next hidden sm:flex absolute right-0 top-1/2 -translate-y-1/2 z-20 w-8 h-8 md:w-9 md:h-9 rounded-full bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-white/10 shadow-md items-center justify-center text-slate-600 dark:text-slate-200 hover:text-blue-600 dark:hover:text-sky-400 hover:scale-105 transition-all cursor-pointer"
+                  aria-label="Next testimonials"
+                >
+                  <ChevronRight className="w-4 h-4 md:w-5 md:h-5" />
+                </button>
+              </>
+            )}
 
-                    return (
-                      <article
-                        key={t.id || (t as any)._id || `${slideIdx}-${idx}`}
-                        className={`relative overflow-hidden rounded-xl sm:rounded-2xl bg-white dark:bg-slate-900/95 border ${accent.border} p-3 sm:p-3.5 md:p-4 shadow-[0_4px_18px_rgba(15,23,42,0.04)] hover:shadow-[0_10px_28px_rgba(29,100,242,0.09)] transition-all duration-300 flex flex-col justify-between min-h-[135px] sm:min-h-[155px] md:min-h-[168px]`}
-                      >
-                        {/* Pastel Corner Wave Accent */}
-                        <div
-                          className={`pointer-events-none absolute -bottom-6 -right-6 w-32 h-24 rounded-tl-[60px] bg-gradient-to-tl ${accent.wave} blur-[1px]`}
-                        />
+            <div className="test-pagination-dots" />
+          </div>
+        ) : (
+          <div
+            className="relative px-0 sm:px-8 md:px-10"
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
+          >
+            <div className={`grid gap-2.5 sm:gap-3.5 md:gap-4 ${getGridColsClass()}`}>
+              {displayedAnimatedCards.map((t, idx) =>
+                renderCard(t, idx, activeSlideIdx * cardsPerSlide + rotationOffset, true)
+              )}
+            </div>
 
-                        {/* Header: Photo + Name + Verified Badge + Role + Stars */}
-                        <div className="relative z-10 flex items-start gap-2.5 sm:gap-3">
-                          {showAvatar && (
-                            <img
-                              src={
-                                photoSrc
-                                  ? getMediaUrl(photoSrc)
-                                  : `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                                      t.name || 'Customer'
-                                    )}&background=e0e7ff&color=1d4ed8`
-                              }
-                              alt={t.name}
-                              loading="lazy"
-                              onError={(e) => {
-                                e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                                  t.name || 'Customer'
-                                )}&background=e0e7ff&color=1d4ed8`;
-                              }}
-                              className="w-10 h-10 sm:w-11 sm:h-11 md:w-12 md:h-12 rounded-full object-cover ring-2 ring-white dark:ring-slate-800 shadow-sm shrink-0"
-                            />
-                          )}
+            {activeTestimonials.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    slides.length > 1
+                      ? triggerAnimatedTransition((prev) => (prev - 1 + slides.length) % slides.length, false)
+                      : triggerAnimatedTransition((prev) => prev, true)
+                  }
+                  className="hidden sm:flex absolute left-0 top-1/2 -translate-y-1/2 z-20 w-8 h-8 md:w-9 md:h-9 rounded-full bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-white/10 shadow-md items-center justify-center text-slate-600 dark:text-slate-200 hover:text-blue-600 dark:hover:text-sky-400 hover:scale-105 transition-all cursor-pointer"
+                  aria-label="Previous testimonials"
+                >
+                  <ChevronLeft className="w-4 h-4 md:w-5 md:h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    slides.length > 1
+                      ? triggerAnimatedTransition((prev) => (prev + 1) % slides.length, false)
+                      : triggerAnimatedTransition((prev) => prev, true)
+                  }
+                  className="hidden sm:flex absolute right-0 top-1/2 -translate-y-1/2 z-20 w-8 h-8 md:w-9 md:h-9 rounded-full bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-white/10 shadow-md items-center justify-center text-slate-600 dark:text-slate-200 hover:text-blue-600 dark:hover:text-sky-400 hover:scale-105 transition-all cursor-pointer"
+                  aria-label="Next testimonials"
+                >
+                  <ChevronRight className="w-4 h-4 md:w-5 md:h-5" />
+                </button>
+              </>
+            )}
 
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1">
-                              <h4 className="text-xs sm:text-[13px] md:text-sm font-extrabold text-slate-900 dark:text-white truncate">
-                                {t.name}
-                              </h4>
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 fill-emerald-500/15 shrink-0" />
-                            </div>
-                            <p className="text-[10px] sm:text-[11px] font-bold text-[#1d64f2] dark:text-sky-400 truncate leading-tight">
-                              {t.designation || (t as any).role || 'Verified Customer'}
-                            </p>
-                            <div className="flex items-center gap-0.5 mt-1">
-                              {[...Array(5)].map((_, sIdx) => (
-                                <Star
-                                  key={sIdx}
-                                  className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${
-                                    sIdx < ratingVal
-                                      ? 'text-amber-400 fill-amber-400'
-                                      : 'text-slate-200 dark:text-slate-700 fill-slate-200 dark:fill-slate-700'
-                                  }`}
-                                />
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Quote Text */}
-                        <div className="relative z-10 mt-2.5 flex items-start gap-1.5">
-                          <span
-                            className={`text-lg sm:text-xl font-serif font-black leading-none select-none shrink-0 -mt-0.5 ${accent.quote}`}
-                            aria-hidden="true"
-                          >
-                            “
-                          </span>
-                          <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 leading-snug sm:leading-relaxed italic line-clamp-3">
-                            {t.comment || (t as any).message}
-                            <span
-                              className={`inline-block ml-1 font-serif font-black not-italic leading-none ${accent.quote}`}
-                              aria-hidden="true"
-                            >
-                              ”
-                            </span>
-                          </p>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              </SwiperSlide>
-            ))}
-          </Swiper>
-
-          {/* Left / Right Circular Navigation Arrows */}
-          {slides.length > 1 && (
-            <>
-              <button
-                type="button"
-                className="dcc-test-prev hidden sm:flex absolute left-0 top-1/2 -translate-y-1/2 z-20 w-8 h-8 md:w-9 md:h-9 rounded-full bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-white/10 shadow-md items-center justify-center text-slate-600 dark:text-slate-200 hover:text-blue-600 dark:hover:text-sky-400 hover:scale-105 transition-all cursor-pointer"
-                aria-label="Previous testimonials"
-              >
-                <ChevronLeft className="w-4 h-4 md:w-5 md:h-5" />
-              </button>
-              <button
-                type="button"
-                className="dcc-test-next hidden sm:flex absolute right-0 top-1/2 -translate-y-1/2 z-20 w-8 h-8 md:w-9 md:h-9 rounded-full bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-white/10 shadow-md items-center justify-center text-slate-600 dark:text-slate-200 hover:text-blue-600 dark:hover:text-sky-400 hover:scale-105 transition-all cursor-pointer"
-                aria-label="Next testimonials"
-              >
-                <ChevronRight className="w-4 h-4 md:w-5 md:h-5" />
-              </button>
-            </>
-          )}
-
-          {/* Bottom Dots ONLY (No Auto-Play button on website; controlled via Admin Panel) */}
-          <div className="test-pagination-dots" />
-        </div>
+            {/* Dots Pagination */}
+            <div className="test-pagination-dots">
+              {(slides.length > 1 ? slides : [0]).map((_, dotIdx) => (
+                <button
+                  key={dotIdx}
+                  type="button"
+                  aria-label={`Show testimonial page ${dotIdx + 1}`}
+                  onClick={() => {
+                    if (slides.length > 1 && dotIdx !== activeSlideIdx) {
+                      triggerAnimatedTransition(() => dotIdx, false);
+                    }
+                  }}
+                  className={`dcc-dot-btn ${dotIdx === activeSlideIdx ? 'dcc-dot-btn-active' : ''}`}
+                />
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

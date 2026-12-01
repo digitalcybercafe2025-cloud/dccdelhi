@@ -50,6 +50,9 @@ const ServicesManager: React.FC = () => {
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState<string | null>(null);
+    const [cardHoverEffect, setCardHoverEffect] = useState<string>('lift-glow');
+    const [savingHoverEffect, setSavingHoverEffect] = useState(false);
+    const [hoverSavedMsg, setHoverSavedMsg] = useState(false);
 
     // Dynamic Document Builder State
     const [documentConfigs, setDocumentConfigs] = useState<ServiceDocumentConfig[]>([
@@ -75,7 +78,31 @@ const ServicesManager: React.FC = () => {
         finally { setLoading(false); }
     }, []);
 
-    useEffect(() => { fetchServices(); }, [fetchServices]);
+    useEffect(() => {
+        fetchServices();
+        api.get('/settings')
+            .then(res => {
+                if (res.data?.data?.serviceCardHoverEffect) {
+                    setCardHoverEffect(res.data.data.serviceCardHoverEffect);
+                }
+            })
+            .catch(() => {});
+    }, [fetchServices]);
+
+    const handleHoverEffectChange = async (effect: string) => {
+        setCardHoverEffect(effect);
+        setSavingHoverEffect(true);
+        setHoverSavedMsg(false);
+        try {
+            await api.put('/settings', { serviceCardHoverEffect: effect });
+            setHoverSavedMsg(true);
+            setTimeout(() => setHoverSavedMsg(false), 1800);
+        } catch {
+            alert('Failed to save hover animation setting');
+        } finally {
+            setSavingHoverEffect(false);
+        }
+    };
 
     useEffect(() => {
         localStorage.setItem('admin_services_view', viewMode);
@@ -868,7 +895,7 @@ const ServicesManager: React.FC = () => {
                     onClick={() => setShowSettingsModal(false)}
                 >
                     <div
-                        className="bg-white rounded-3xl w-full max-w-md shadow-2xl border border-slate-100 overflow-hidden animate-in zoom-in-95 duration-200 p-6 space-y-5"
+                        className="bg-white rounded-3xl w-full max-w-md max-h-[88vh] overflow-y-auto shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-200 p-6 space-y-5"
                         onClick={e => e.stopPropagation()}
                     >
                         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -978,7 +1005,51 @@ const ServicesManager: React.FC = () => {
                             </select>
                         </div>
 
-                        {/* Setting 4: Data Export */}
+                        {/* Setting 4: Public Website Card Hover Animation */}
+                        <div className="space-y-2 pt-2 border-t border-slate-100">
+                            <div className="flex items-center justify-between">
+                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">
+                                    Public Card Hover Animation
+                                </label>
+                                {savingHoverEffect ? (
+                                    <span className="text-[10px] font-bold text-blue-600">Saving...</span>
+                                ) : hoverSavedMsg ? (
+                                    <span className="text-[10px] font-bold text-emerald-600">✓ Saved Live</span>
+                                ) : null}
+                            </div>
+                            <div className="grid grid-cols-1 gap-1.5">
+                                {[
+                                    { id: 'lift-glow', label: 'Soft Lift & Aura Glow', desc: 'Smooth float up + colored shadow aura' },
+                                    { id: 'rainbow-border', label: 'Rainbow Border Sweep', desc: 'Rotating multi-color border on hover' },
+                                    { id: 'glass-shine', label: 'Diagonal Glass Shine', desc: 'Modern glossy light beam sweep' },
+                                    { id: 'tilt-3d', label: '3D Perspective Pop', desc: 'Subtle 3D tilt + elevation pop' },
+                                    { id: 'border-pulse', label: 'Neon Ring & Image Zoom', desc: 'Glowing border pulse + zoom' }
+                                ].map(opt => (
+                                    <button
+                                        key={opt.id}
+                                        type="button"
+                                        onClick={() => handleHoverEffectChange(opt.id)}
+                                        className={`w-full text-left px-3 py-2 rounded-xl border transition-all flex items-center justify-between ${
+                                            cardHoverEffect === opt.id
+                                                ? 'bg-blue-50 border-blue-500 text-blue-700 shadow-xs'
+                                                : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                                        }`}
+                                    >
+                                        <div>
+                                            <p className="text-xs font-black">{opt.label}</p>
+                                            <p className="text-[10px] font-medium opacity-75">{opt.desc}</p>
+                                        </div>
+                                        {cardHoverEffect === opt.id && (
+                                            <span className="text-[10px] font-black uppercase bg-blue-600 text-white px-2 py-0.5 rounded-full">
+                                                Active
+                                            </span>
+                                        )}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Setting 5: Data Export */}
                         <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
                             <div>
                                 <h4 className="text-xs font-black text-slate-800">Export Catalog</h4>

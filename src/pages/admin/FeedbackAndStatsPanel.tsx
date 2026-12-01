@@ -1030,6 +1030,36 @@ export const FeedbackAndStatsPanel: React.FC<FeedbackAndStatsPanelProps> = ({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
+              <label className={labelCls}>Card Animation Style</label>
+              <select
+                value={tSettings.testimonialAnimation || 'fade-pop'}
+                onChange={(e) => setTSettings((s: any) => ({ ...s, testimonialAnimation: e.target.value }))}
+                className={inputCls}
+              >
+                <option value="fade-pop">Fade & Pop (Disappear → Appear)</option>
+                <option value="zoom">Zoom Pop-Up</option>
+                <option value="flip">3D Flip Reveal</option>
+                <option value="cascade">Cascade Float Up</option>
+                <option value="mixed">Mixed Stylish (Auto-Vary)</option>
+                <option value="slide">Classic Horizontal Slide</option>
+              </select>
+            </div>
+            <div>
+              <label className={labelCls}>Animation Speed</label>
+              <select
+                value={tSettings.testimonialAnimationSpeed || 'normal'}
+                onChange={(e) => setTSettings((s: any) => ({ ...s, testimonialAnimationSpeed: e.target.value }))}
+                className={inputCls}
+              >
+                <option value="slow">Slow & Graceful</option>
+                <option value="normal">Normal (Recommended)</option>
+                <option value="fast">Fast & Snappy</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
               <label className={labelCls}>Min Star Filter</label>
               <select
                 value={tSettings.testimonialMinRating || 4}
@@ -1042,19 +1072,33 @@ export const FeedbackAndStatsPanel: React.FC<FeedbackAndStatsPanelProps> = ({
                 <option value={5}>5 Stars Only</option>
               </select>
             </div>
-            <div className="flex items-end">
+            <div className="flex items-end gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setTSettings((s: any) => ({ ...s, testimonialStagger: !(s.testimonialStagger !== false) }))
+                }
+                className={`flex-1 py-2.5 px-2.5 rounded-xl border text-[11px] font-bold transition-all ${
+                  tSettings.testimonialStagger !== false
+                    ? 'bg-indigo-50 border-indigo-200 text-indigo-700'
+                    : 'bg-slate-50 border-slate-200 text-slate-500'
+                }`}
+                title="Animate cards one-by-one in sequence"
+              >
+                {tSettings.testimonialStagger !== false ? '✓ Stagger' : 'Stagger OFF'}
+              </button>
               <button
                 type="button"
                 onClick={() =>
                   setTSettings((s: any) => ({ ...s, testimonialShowAvatar: !s.testimonialShowAvatar }))
                 }
-                className={`w-full py-2.5 px-3 rounded-xl border text-xs font-bold transition-all ${
+                className={`flex-1 py-2.5 px-2.5 rounded-xl border text-[11px] font-bold transition-all ${
                   tSettings.testimonialShowAvatar
                     ? 'bg-indigo-50 border-indigo-200 text-indigo-700'
                     : 'bg-slate-50 border-slate-200 text-slate-500'
                 }`}
               >
-                {tSettings.testimonialShowAvatar ? '✓ Client Photos ON' : 'Client Photos OFF'}
+                {tSettings.testimonialShowAvatar ? '✓ Photos' : 'Photos OFF'}
               </button>
             </div>
           </div>

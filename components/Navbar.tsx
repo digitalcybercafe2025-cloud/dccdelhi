@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { ThemeToggle } from './ThemeToggle';
-import { Search, Monitor, History, User } from 'lucide-react';
+import { Home, LayoutGrid, Users, MapPin } from 'lucide-react';
 
 import { ThemeColor } from '../types';
 
@@ -16,15 +16,90 @@ interface NavbarProps {
 
 export const Navbar: React.FC<NavbarProps> = ({ darkMode, setDarkMode, themeColor, setThemeColor, onNavigate, currentView }) => {
   const navItems = [
-    { name: 'Home', view: 'home', icon: Monitor },
-    { name: 'Services', view: 'services', icon: Search },
-    { name: 'About Us', view: 'about', icon: User },
-    { name: 'Tracker', view: 'tracker', icon: History },
+    { name: 'Home', view: 'home', icon: Home },
+    { name: 'Services', view: 'services', icon: LayoutGrid },
+    { name: 'About Us', view: 'about', icon: Users },
+    { name: 'Tracker', view: 'tracker', icon: MapPin },
   ];
 
   return (
     <nav className="sticky top-0 z-50 glass-nav px-3 sm:px-4 md:px-8 py-2.5 md:py-3 transition-all duration-500">
-      <div className="max-w-[1500px] mx-auto flex items-center justify-between gap-2">
+      <style>{`
+        @property --dcc-draw {
+          syntax: '<angle>';
+          initial-value: 0deg;
+          inherits: false;
+        }
+        @property --dcc-flow {
+          syntax: '<angle>';
+          initial-value: 0deg;
+          inherits: false;
+        }
+        @keyframes dccFlowSpin {
+          0% {
+            --dcc-flow: 0deg;
+          }
+          100% {
+            --dcc-flow: 360deg;
+          }
+        }
+        .dcc-nav-pill {
+          position: relative;
+          display: inline-flex;
+          border-radius: 9999px;
+          padding: 1.25px;
+          background: rgba(203, 213, 225, 0.8);
+          overflow: hidden;
+          transition: transform 0.25s ease, box-shadow 0.3s ease;
+        }
+        .dark .dcc-nav-pill {
+          background: rgba(255, 255, 255, 0.14);
+        }
+        .dcc-nav-pill::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          border-radius: 9999px;
+          --dcc-draw: 0deg;
+          --dcc-flow: 0deg;
+          background: conic-gradient(
+            from var(--dcc-flow),
+            #ef4444 0deg,
+            #f59e0b 65deg,
+            #10b981 135deg,
+            #06b6d4 205deg,
+            #3b82f6 275deg,
+            #ec4899 330deg,
+            #ef4444 360deg
+          );
+          -webkit-mask-image: conic-gradient(
+            from 270deg,
+            #000 0deg,
+            #000 var(--dcc-draw),
+            transparent var(--dcc-draw)
+          );
+          mask-image: conic-gradient(
+            from 270deg,
+            #000 0deg,
+            #000 var(--dcc-draw),
+            transparent var(--dcc-draw)
+          );
+          opacity: 0;
+          transition: --dcc-draw 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+          pointer-events: none;
+        }
+        .dcc-nav-pill:hover::before,
+        .dcc-nav-pill.dcc-pill-active::before {
+          --dcc-draw: 360deg;
+          opacity: 1;
+          animation: dccFlowSpin 2.8s linear infinite;
+        }
+        .dcc-nav-pill:hover,
+        .dcc-nav-pill.dcc-pill-active {
+          box-shadow: 0 3px 12px -2px rgba(59, 130, 246, 0.16);
+        }
+      `}</style>
+      <div className="max-w-[1500px] mx-auto flex items-center justify-between gap-4 md:gap-8">
         {/* Left Brand Emblem + Title + Gateway Pill */}
         <div
           className="flex items-center gap-2 sm:gap-3 cursor-pointer group select-none shrink-0"
@@ -212,32 +287,51 @@ export const Navbar: React.FC<NavbarProps> = ({ darkMode, setDarkMode, themeColo
           </div>
         </div>
 
-        <div className="flex items-center gap-4 md:gap-8 lg:gap-12">
-          {/* Desktop Nav - Right Aligned */}
-          <div className="hidden md:flex items-center gap-8">
-            {navItems.map((item) => (
-              <button
-                key={item.view}
-                onClick={() => onNavigate(item.view)}
-                className={`relative group font-bold text-sm tracking-tight transition-all py-2 ${currentView === item.view
-                    ? 'text-brand'
-                    : 'text-slate-500 hover:text-brand'
+        {/* Right Side: Navigation Pills + Divider + Dark Mode Pill */}
+        <div className="flex items-center gap-3 lg:gap-4 ml-auto">
+          {/* Desktop Navigation Pills (hidden on mobile; MobileNav handles bottom links) */}
+          <div className="hidden md:flex items-center gap-2.5 lg:gap-3.5">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = currentView === item.view;
+              return (
+                <button
+                  key={item.view}
+                  type="button"
+                  onClick={() => onNavigate(item.view)}
+                  className={`dcc-nav-pill group cursor-pointer active:scale-95 ${
+                    isActive ? 'dcc-pill-active' : ''
                   }`}
-              >
-                {item.name}
-                <span className={`absolute -bottom-1 left-0 w-full h-0.5 bg-brand rounded-full transition-all duration-500 ${currentView === item.view ? 'opacity-100' : 'opacity-0 scale-x-0 group-hover:opacity-50 group-hover:scale-x-100'}`} />
-              </button>
-            ))}
+                >
+                  <span
+                    className={`relative z-10 inline-flex items-center gap-2 px-3.5 lg:px-4 py-1.5 rounded-full bg-white dark:bg-slate-900 text-xs lg:text-[13px] font-extrabold tracking-tight transition-colors ${
+                      isActive
+                        ? 'text-slate-900 dark:text-white'
+                        : 'text-slate-700 dark:text-slate-200 group-hover:text-slate-900 dark:group-hover:text-white'
+                    }`}
+                  >
+                    <Icon
+                      className={`w-4 h-4 transition-colors ${
+                        isActive
+                          ? 'text-rose-500 dark:text-sky-400'
+                          : 'text-slate-700 dark:text-slate-300 group-hover:text-blue-600 dark:group-hover:text-sky-400'
+                      }`}
+                    />
+                    <span className="whitespace-nowrap">{item.name}</span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
-          <div className="flex items-center gap-2 md:gap-4 border-l border-slate-200 dark:border-white/10 pl-4 md:pl-8">
-            <ThemeToggle
-              darkMode={darkMode}
-              setDarkMode={setDarkMode}
-              themeColor={themeColor}
-              setThemeColor={setThemeColor}
-            />
-          </div>
+          <div className="hidden md:block w-px h-6 bg-slate-200 dark:bg-white/10" />
+
+          <ThemeToggle
+            darkMode={darkMode}
+            setDarkMode={setDarkMode}
+            themeColor={themeColor}
+            setThemeColor={setThemeColor}
+          />
         </div>
       </div>
     </nav>

@@ -27,6 +27,9 @@ const TestimonialsManager: React.FC = () => {
         testimonialMinRating: 4,
         testimonialShowAvatar: true,
         testimonialCardsDesktop: 8,
+        testimonialAnimation: 'fade-pop',
+        testimonialAnimationSpeed: 'normal',
+        testimonialStagger: true,
         footerStatsEnabled: true,
         footerStatsMode: 'live',
         happyCustomersBase: 0,
@@ -65,6 +68,9 @@ const TestimonialsManager: React.FC = () => {
                     testimonialMinRating: s.testimonialMinRating || 4,
                     testimonialShowAvatar: s.testimonialShowAvatar !== undefined ? s.testimonialShowAvatar : true,
                     testimonialCardsDesktop: s.testimonialCardsDesktop || 8,
+                    testimonialAnimation: s.testimonialAnimation || 'fade-pop',
+                    testimonialAnimationSpeed: s.testimonialAnimationSpeed || 'normal',
+                    testimonialStagger: s.testimonialStagger !== undefined ? s.testimonialStagger : true,
                     footerStatsEnabled: s.footerStatsEnabled !== undefined ? s.footerStatsEnabled : true,
                     footerStatsMode: s.footerStatsMode || 'live',
                     happyCustomersBase: s.happyCustomersBase ?? 0,
@@ -609,6 +615,37 @@ const TestimonialsManager: React.FC = () => {
                                 >
                                     <div className="w-4 h-4 rounded-full bg-white shadow-sm" />
                                 </button>
+                            </div>
+
+                            {/* Card Animation Style */}
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label className={labelCls}>Card Animation Style</label>
+                                    <select
+                                        value={tSettings.testimonialAnimation}
+                                        onChange={e => setTSettings(s => ({ ...s, testimonialAnimation: e.target.value }))}
+                                        className={modalInputCls}
+                                    >
+                                        <option value="fade-pop">Fade & Pop (One by One)</option>
+                                        <option value="zoom">Zoom Pop-Up</option>
+                                        <option value="flip">3D Flip Reveal</option>
+                                        <option value="cascade">Cascade Float Up</option>
+                                        <option value="mixed">Mixed Stylish</option>
+                                        <option value="slide">Classic Slide</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className={labelCls}>Animation Speed</label>
+                                    <select
+                                        value={tSettings.testimonialAnimationSpeed}
+                                        onChange={e => setTSettings(s => ({ ...s, testimonialAnimationSpeed: e.target.value }))}
+                                        className={modalInputCls}
+                                    >
+                                        <option value="slow">Slow & Smooth</option>
+                                        <option value="normal">Normal</option>
+                                        <option value="fast">Fast</option>
+                                    </select>
+                                </div>
                             </div>
 
                             <div className="flex gap-3 pt-3">

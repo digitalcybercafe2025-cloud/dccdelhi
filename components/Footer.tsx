@@ -29,9 +29,12 @@ import {
 } from 'lucide-react';
 import api from '../src/api/axios';
 import { SERVICES } from '../constants';
+import { ThemeColor } from '../types';
 
 interface FooterProps {
     onSecretAdminAuth?: () => void;
+    themeColor?: ThemeColor;
+    setThemeColor?: (color: ThemeColor) => void;
 }
 
 interface DigitalSolutionDetail {
@@ -156,7 +159,7 @@ let cachedFooterSettings: any = null;
 let cachedFooterServices: any[] | null = null;
 let cachedFooterServerStatus: 'checking' | 'online' | 'offline' = 'online';
 
-export const Footer: React.FC<FooterProps> = ({ onSecretAdminAuth }) => {
+export const Footer: React.FC<FooterProps> = ({ onSecretAdminAuth, themeColor = 'blue', setThemeColor }) => {
     const navigate = useNavigate();
     const longPressTimer = useRef<number | null>(null);
 
@@ -336,8 +339,8 @@ export const Footer: React.FC<FooterProps> = ({ onSecretAdminAuth }) => {
                                 {settings.slogan || 'Official assistance for Aadhaar, PAN, Passport, and Academic documentation. Bridging the digital divide with security and speed.'}
                             </p>
 
-                            {/* Service Online Indicator - Positioned directly below slogan */}
-                            <div className="pt-1.5">
+                            {/* Service Online Indicator + 4 Website Theme Color Dots */}
+                            <div className="pt-1.5 flex flex-wrap items-center gap-2">
                                 {serverStatus === 'online' ? (
                                     <div className="px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 inline-flex items-center gap-2 max-w-full">
                                         <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
@@ -360,6 +363,36 @@ export const Footer: React.FC<FooterProps> = ({ onSecretAdminAuth }) => {
                                         <div className="text-[10px] font-bold tracking-tight text-amber-800 dark:text-amber-400 whitespace-nowrap">
                                             OFFLINE / STANDBY | Reconnecting...
                                         </div>
+                                    </div>
+                                )}
+
+                                {setThemeColor && (
+                                    <div
+                                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-100/90 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 shadow-xs"
+                                        title="Change Website Theme Color"
+                                    >
+                                        <span className="text-[9px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-0.5">
+                                            Theme
+                                        </span>
+                                        {([
+                                            { id: 'blue', cls: 'bg-[#003380]', label: 'Blue' },
+                                            { id: 'green', cls: 'bg-[#059669]', label: 'Green' },
+                                            { id: 'red', cls: 'bg-[#be123c]', label: 'Red' },
+                                            { id: 'orange', cls: 'bg-[#c2410c]', label: 'Orange' }
+                                        ] as { id: ThemeColor; cls: string; label: string }[]).map((color) => (
+                                            <button
+                                                key={color.id}
+                                                type="button"
+                                                onClick={() => setThemeColor(color.id)}
+                                                className={`w-4 h-4 rounded-full transition-all duration-300 cursor-pointer ${color.cls} ${
+                                                    themeColor === color.id
+                                                        ? 'ring-2 ring-offset-1 ring-slate-500 dark:ring-slate-300 dark:ring-offset-slate-900 scale-110 opacity-100'
+                                                        : 'opacity-45 hover:opacity-100 hover:scale-110'
+                                                }`}
+                                                title={`Switch to ${color.label} theme`}
+                                                aria-label={`Switch to ${color.label} theme`}
+                                            />
+                                        ))}
                                     </div>
                                 )}
                             </div>

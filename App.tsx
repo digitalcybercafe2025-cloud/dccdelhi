@@ -176,7 +176,11 @@ const App: React.FC = () => {
       </main>
 
       {!isHiddenLayout && (
-        <Footer onSecretAdminAuth={() => setShowLoginModal(true)} />
+        <Footer
+          onSecretAdminAuth={() => setShowLoginModal(true)}
+          themeColor={themeColor}
+          setThemeColor={setThemeColor}
+        />
       )}
 
       {showLoginModal && (
