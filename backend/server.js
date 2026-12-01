@@ -1,6 +1,7 @@
 const express = require('express');
 const dotenv = require('dotenv');
 const cors = require('cors');
+const helmet = require('helmet');
 const mongoose = require('mongoose');
 const path = require('path');
 const fs = require('fs');
@@ -26,6 +27,16 @@ const limiter = rateLimit({
 app.use('/api/', limiter);
 
 // Middleware
+app.use(helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+    crossOriginEmbedderPolicy: false // Keep false or configure safely
+}));
+// Explicitly add Permissions-Policy and COEP/CORP custom headers for clean security audits
+app.use((req, res, next) => {
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    res.setHeader('Cross-Origin-Embedder-Policy', 'unsafe-none');
+    next();
+});
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -58,6 +69,8 @@ app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/inquiries', require('./routes/inquiryRoutes'));
 app.use('/api/services', require('./routes/serviceRoutes'));
 app.use('/api/testimonials', require('./routes/testimonialRoutes'));
+app.use('/api/feedback', require('./routes/feedbackRoutes'));
+app.use('/api/stats', require('./routes/statsRoutes'));
 app.use('/api/payments', require('./routes/paymentRoutes'));
 app.use('/api/settings', require('./routes/settingsRoutes'));
 app.use('/api/hero', require('./routes/heroRoutes'));

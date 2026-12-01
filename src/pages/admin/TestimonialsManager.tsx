@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import api, { getMediaUrl } from '../../api/axios';
-import { LayoutGrid, List, Settings as SettingsIcon, Plus, Star, Trash2, Edit2, CheckCircle2, XCircle, Sliders, Check } from 'lucide-react';
+import { LayoutGrid, List, Settings as SettingsIcon, Plus, Star, Trash2, Edit2, CheckCircle2, XCircle, Sliders, Check, Link2, MessageSquare, BarChart3, Play, Pause } from 'lucide-react';
+import { FeedbackAndStatsPanel } from './FeedbackAndStatsPanel';
 
 const labelCls = 'text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1.5';
 const modalInputCls = 'w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 text-sm font-bold outline-none focus:border-indigo-400 transition-colors';
@@ -11,6 +12,7 @@ const TestimonialsManager: React.FC = () => {
     const [testimonials, setTestimonials] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => (localStorage.getItem('testimonials_view_mode') as 'grid' | 'list') || 'grid');
+    const [activeTab, setActiveTab] = useState<'reviews' | 'links' | 'feedbacks' | 'stats'>('reviews');
     const [showModal, setShowModal] = useState(false);
     const [showSettingsModal, setShowSettingsModal] = useState(false);
     const [editing, setEditing] = useState<any | null>(null);
@@ -18,12 +20,24 @@ const TestimonialsManager: React.FC = () => {
     const [saving, setSaving] = useState(false);
     const [imagePreview, setImagePreview] = useState<string | null>(null);
 
-    // Testimonial Display Settings
+    // Testimonial & Footer Live Stats Settings
     const [tSettings, setTSettings] = useState({
         testimonialAutoplay: true,
         testimonialInterval: 5,
         testimonialMinRating: 4,
-        testimonialShowAvatar: true
+        testimonialShowAvatar: true,
+        testimonialCardsDesktop: 8,
+        footerStatsEnabled: true,
+        footerStatsMode: 'live',
+        happyCustomersBase: 0,
+        happyCustomersCustom: 0,
+        happyCustomersVisible: true,
+        avgRatingCustom: 0,
+        avgRatingVisible: true,
+        liveCountSource: 'visitors',
+        liveCountBase: 0,
+        liveCountCustom: 0,
+        liveCountVisible: true
     });
     const [savingSettings, setSavingSettings] = useState(false);
     const [settingsSaved, setSettingsSaved] = useState(false);
@@ -49,7 +63,19 @@ const TestimonialsManager: React.FC = () => {
                     testimonialAutoplay: s.testimonialAutoplay !== undefined ? s.testimonialAutoplay : true,
                     testimonialInterval: s.testimonialInterval || 5,
                     testimonialMinRating: s.testimonialMinRating || 4,
-                    testimonialShowAvatar: s.testimonialShowAvatar !== undefined ? s.testimonialShowAvatar : true
+                    testimonialShowAvatar: s.testimonialShowAvatar !== undefined ? s.testimonialShowAvatar : true,
+                    testimonialCardsDesktop: s.testimonialCardsDesktop || 8,
+                    footerStatsEnabled: s.footerStatsEnabled !== undefined ? s.footerStatsEnabled : true,
+                    footerStatsMode: s.footerStatsMode || 'live',
+                    happyCustomersBase: s.happyCustomersBase ?? 0,
+                    happyCustomersCustom: s.happyCustomersCustom ?? 0,
+                    happyCustomersVisible: s.happyCustomersVisible !== undefined ? s.happyCustomersVisible : true,
+                    avgRatingCustom: s.avgRatingCustom ?? 0,
+                    avgRatingVisible: s.avgRatingVisible !== undefined ? s.avgRatingVisible : true,
+                    liveCountSource: s.liveCountSource || 'visitors',
+                    liveCountBase: s.liveCountBase ?? 0,
+                    liveCountCustom: s.liveCountCustom ?? 0,
+                    liveCountVisible: s.liveCountVisible !== undefined ? s.liveCountVisible : true
                 });
             }
         } catch (e) {
@@ -128,6 +154,22 @@ const TestimonialsManager: React.FC = () => {
         }
     };
 
+    const persistSettingsDirect = async (overrideSettings?: any) => {
+        try {
+            await api.put('/settings', overrideSettings || tSettings);
+        } catch (err) {
+            console.error('Failed to save settings', err);
+            alert('Failed to save settings');
+        }
+    };
+
+    const handleQuickAutoplayToggle = async () => {
+        const nextVal = !tSettings.testimonialAutoplay;
+        const updated = { ...tSettings, testimonialAutoplay: nextVal };
+        setTSettings(updated);
+        await persistSettingsDirect(updated);
+    };
+
     const handleSaveSettings = async (e: React.FormEvent) => {
         e.preventDefault();
         setSavingSettings(true);
@@ -178,8 +220,23 @@ const TestimonialsManager: React.FC = () => {
                     </p>
                 </div>
 
-                {/* Right controls: List/Grid button -> Settings button -> + New Review button */}
-                <div className="flex items-center gap-2.5">
+                {/* Right controls: Quick Auto-Play -> List/Grid -> Settings -> + New Review */}
+                <div className="flex flex-wrap items-center gap-2.5">
+                    {/* Quick Auto-Play Toggle (Admin controlled instead of public site) */}
+                    <button
+                        type="button"
+                        onClick={handleQuickAutoplayToggle}
+                        className={`flex items-center gap-1.5 px-3 py-2 rounded-xl font-black text-[11px] uppercase tracking-wider border transition-all active:scale-95 ${
+                            tSettings.testimonialAutoplay
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                                : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200'
+                        }`}
+                        title="Toggle Public Website Testimonial Auto-Play"
+                    >
+                        {tSettings.testimonialAutoplay ? <Play size={13} className="fill-emerald-600" /> : <Pause size={13} />}
+                        <span>Auto-Play: {tSettings.testimonialAutoplay ? 'ON' : 'OFF'}</span>
+                    </button>
+
                     {/* 1. List / Grid Toggle Button */}
                     <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/70">
                         <button
@@ -223,8 +280,44 @@ const TestimonialsManager: React.FC = () => {
                 </div>
             </div>
 
+            {/* ── Sub-Navigation Tabs ── */}
+            <div className="flex flex-wrap items-center gap-2 bg-white p-2 rounded-2xl border border-slate-100 shadow-sm">
+                {[
+                    { id: 'reviews', label: 'Reviews List', icon: Star },
+                    { id: 'links', label: 'Review Links & Questions', icon: Link2 },
+                    { id: 'feedbacks', label: 'Customer Feedbacks', icon: MessageSquare },
+                    { id: 'stats', label: 'Live Stats & Auto-Play', icon: BarChart3 }
+                ].map((tab) => {
+                    const Icon = tab.icon;
+                    const active = activeTab === tab.id;
+                    return (
+                        <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setActiveTab(tab.id as any)}
+                            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
+                                active
+                                    ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-500/25'
+                                    : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+                            }`}
+                        >
+                            <Icon size={14} />
+                            <span>{tab.label}</span>
+                        </button>
+                    );
+                })}
+            </div>
+
             {/* ── Content View ── */}
-            {loading ? (
+            {activeTab !== 'reviews' ? (
+                <FeedbackAndStatsPanel
+                    activeSubTab={activeTab}
+                    tSettings={tSettings}
+                    setTSettings={setTSettings}
+                    onSaveSettings={persistSettingsDirect}
+                    onRefreshTestimonials={fetchAll}
+                />
+            ) : loading ? (
                 <div className="flex items-center justify-center h-48">
                     <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
                 </div>

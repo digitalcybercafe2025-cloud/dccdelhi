@@ -18,6 +18,7 @@ import { Footer } from './components/Footer';
 import { PrivacyPolicy } from './src/pages/PrivacyPolicy';
 import { TermsConditions } from './src/pages/TermsConditions';
 import { Disclaimer } from './src/pages/Disclaimer';
+import { CustomerReview } from './src/pages/CustomerReview';
 
 const App: React.FC = () => {
   const [darkMode, setDarkMode] = useState(() => {
@@ -166,6 +167,8 @@ const App: React.FC = () => {
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/terms-and-conditions" element={<TermsConditions />} />
           <Route path="/disclaimer" element={<Disclaimer />} />
+          <Route path="/review" element={<CustomerReview />} />
+          <Route path="/review/:token" element={<CustomerReview />} />
           {/* Admin Panel Routes */}
           <Route path="/admin" element={<AdminLogin />} />
           <Route path="/admin/*" element={<AdminLayout />} />

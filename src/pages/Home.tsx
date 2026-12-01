@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Hero } from '../../components/Hero';
 import { ServiceCard } from '../../components/ServiceCard';
-import { TestimonialSection } from '../../components/TestimonialSection';
+import { TestimonialSection, TestimonialDisplaySettings, TestimonialSummaryStats } from '../../components/TestimonialSection';
 import { ChevronRight } from 'lucide-react';
 import { Service, Message, Testimonial } from '../../types';
 import { SERVICES, MESSAGES, TESTIMONIALS } from '../../constants';
@@ -16,11 +16,15 @@ const cachedHomeData: {
     messages: any[] | null;
     slides: any[] | null;
     testimonials: Testimonial[] | null;
+    testimonialSettings: TestimonialDisplaySettings | null;
+    summaryStats: TestimonialSummaryStats | null;
 } = {
     services: null,
     messages: null,
     slides: null,
     testimonials: null,
+    testimonialSettings: null,
+    summaryStats: null,
 };
 
 export const Home: React.FC = () => {
@@ -29,16 +33,20 @@ export const Home: React.FC = () => {
     const [messages, setMessages] = useState<any[]>(() => cachedHomeData.messages || MESSAGES);
     const [slides, setSlides] = useState<any[]>(() => cachedHomeData.slides || []);
     const [testimonials, setTestimonials] = useState<Testimonial[]>(() => cachedHomeData.testimonials || TESTIMONIALS);
+    const [testimonialSettings, setTestimonialSettings] = useState<TestimonialDisplaySettings | undefined>(() => cachedHomeData.testimonialSettings || undefined);
+    const [summaryStats, setSummaryStats] = useState<TestimonialSummaryStats | undefined>(() => cachedHomeData.summaryStats || undefined);
 
     useEffect(() => {
         let isMounted = true;
         const fetchHomeData = async () => {
             try {
-                const [svcRes, testRes, slideRes, noticeRes] = await Promise.allSettled([
+                const [svcRes, testRes, slideRes, noticeRes, settingsRes, statsRes] = await Promise.allSettled([
                     api.get('/services'),
                     api.get('/testimonials'),
                     api.get('/hero/slides/active'),
-                    api.get('/hero/notices/active')
+                    api.get('/hero/notices/active'),
+                    api.get('/settings'),
+                    api.get('/stats/public')
                 ]);
 
                 if (svcRes.status === 'fulfilled' && svcRes.value?.data?.success && Array.isArray(svcRes.value.data.data) && svcRes.value.data.data.length > 0) {
@@ -72,6 +80,28 @@ export const Home: React.FC = () => {
                     cachedHomeData.messages = noticeRes.value.data.data;
                     if (isMounted) setMessages(noticeRes.value.data.data);
                 }
+                if (settingsRes.status === 'fulfilled' && settingsRes.value?.data?.data) {
+                    const s = settingsRes.value.data.data;
+                    const tSet: TestimonialDisplaySettings = {
+                        autoplay: s.testimonialAutoplay !== undefined ? s.testimonialAutoplay : true,
+                        interval: s.testimonialInterval || 5,
+                        minRating: s.testimonialMinRating || 1,
+                        showAvatar: s.testimonialShowAvatar !== undefined ? s.testimonialShowAvatar : true,
+                        cardsDesktop: s.testimonialCardsDesktop || 8
+                    };
+                    cachedHomeData.testimonialSettings = tSet;
+                    if (isMounted) setTestimonialSettings(tSet);
+                }
+                if (statsRes.status === 'fulfilled' && statsRes.value?.data?.data) {
+                    const d = statsRes.value.data.data;
+                    const sStats: TestimonialSummaryStats = {
+                        happyCustomers: d.display?.happyCustomers ?? d.actual?.happyCustomers,
+                        avgRating: d.display?.avgRating ?? d.actual?.avgRating,
+                        servicesCompleted: d.actual?.applicationsCount
+                    };
+                    cachedHomeData.summaryStats = sStats;
+                    if (isMounted) setSummaryStats(sStats);
+                }
             } catch (error) {
                 console.error("Failed to fetch home data", error);
             }
@@ -101,7 +131,11 @@ export const Home: React.FC = () => {
                 </div>
             </section>
 
-            <TestimonialSection testimonials={testimonials} />
+            <TestimonialSection
+                testimonials={testimonials}
+                settings={testimonialSettings}
+                summaryStats={summaryStats}
+            />
         </div>
     );
 };

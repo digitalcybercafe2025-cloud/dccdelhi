@@ -36,6 +36,19 @@ const settingsSchema = new mongoose.Schema({
     testimonialInterval: { type: Number, default: 5 },
     testimonialMinRating: { type: Number, default: 4 },
     testimonialShowAvatar: { type: Boolean, default: true },
+    testimonialCardsDesktop: { type: Number, default: 8 },
+    // Footer Live Trust Stats Settings
+    footerStatsEnabled: { type: Boolean, default: true },
+    footerStatsMode: { type: String, enum: ['live', 'hybrid', 'custom'], default: 'live' },
+    happyCustomersBase: { type: Number, default: 0 },
+    happyCustomersCustom: { type: Number, default: 0 },
+    happyCustomersVisible: { type: Boolean, default: true },
+    avgRatingCustom: { type: Number, default: 0 },
+    avgRatingVisible: { type: Boolean, default: true },
+    liveCountSource: { type: String, enum: ['visitors', 'reviews'], default: 'visitors' },
+    liveCountBase: { type: Number, default: 0 },
+    liveCountCustom: { type: Number, default: 0 },
+    liveCountVisible: { type: Boolean, default: true },
     adminInviteCodeHash: { type: String, select: false }
 }, { timestamps: true });
 
