@@ -68,8 +68,11 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
   const [expandedNoticeId, setExpandedNoticeId] = useState<string | null>(null);
   const [isHovered, setIsHovered] = useState(false);
   const [isTouched, setIsTouched] = useState(false);
+  const [carouselHovered, setCarouselHovered] = useState(false);
+  const [dotsVisible, setDotsVisible] = useState(true);
   const [currentTime, setCurrentTime] = useState<number>(Date.now());
   const [settings, setSettings] = useState<NoticeSettings>(DEFAULT_SETTINGS);
+  const dotsHideTimerRef = useRef<number | null>(null);
 
   // Fetch live notice animation settings from backend
   useEffect(() => {
@@ -230,6 +233,20 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
     return () => clearInterval(timer);
   }, [displaySlides.length, carouselSettings.heroAutoplay, carouselSettings.heroInterval]);
 
+  // Auto-hide carousel dots after 3.2s of inactivity; show on hover or slide change
+  useEffect(() => {
+    setDotsVisible(true);
+    if (dotsHideTimerRef.current) window.clearTimeout(dotsHideTimerRef.current);
+    if (!carouselHovered) {
+      dotsHideTimerRef.current = window.setTimeout(() => {
+        setDotsVisible(false);
+      }, 3200);
+    }
+    return () => {
+      if (dotsHideTimerRef.current) window.clearTimeout(dotsHideTimerRef.current);
+    };
+  }, [activeSlide, carouselHovered]);
+
   // Modal lock body
   useEffect(() => {
     if (isModalOpen) {
@@ -360,11 +377,11 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
 
     // Lucide Icon Fallback
     switch (iconStr) {
-      case 'Briefcase': return <Briefcase className="w-6 h-6 text-orange-500" />;
-      case 'Megaphone': return <Megaphone className="w-6 h-6 text-blue-500" />;
-      case 'CreditCard': return <CreditCard className="w-6 h-6 text-emerald-500" />;
-      case 'AlertTriangle': return <AlertTriangle className="w-6 h-6 text-red-500" />;
-      default: return <Zap className="w-6 h-6 text-amber-500" />;
+      case 'Briefcase': return <Briefcase className="w-5 h-5 text-orange-500" />;
+      case 'Megaphone': return <Megaphone className="w-5 h-5 text-blue-500" />;
+      case 'CreditCard': return <CreditCard className="w-5 h-5 text-emerald-500" />;
+      case 'AlertTriangle': return <AlertTriangle className="w-5 h-5 text-red-500" />;
+      default: return <Info className="w-5 h-5 text-slate-600 dark:text-slate-300" />;
     }
   };
 
@@ -401,52 +418,69 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
     return 'p-2 sm:p-2.5 min-h-[58px]';
   };
 
+  // Compute capped window of max 5 dots centered around activeSlide
+  const MAX_VISIBLE_DOTS = 5;
+  const dotWindow = useMemo(() => {
+    const total = displaySlides.length;
+    if (total <= MAX_VISIBLE_DOTS) {
+      return { start: 0, indices: displaySlides.map((_, i) => i) };
+    }
+    const half = Math.floor(MAX_VISIBLE_DOTS / 2);
+    let start = Math.max(0, activeSlide - half);
+    if (start + MAX_VISIBLE_DOTS > total) {
+      start = total - MAX_VISIBLE_DOTS;
+    }
+    const indices = Array.from({ length: MAX_VISIBLE_DOTS }, (_, k) => start + k);
+    return { start, indices };
+  }, [displaySlides, activeSlide]);
+
   return (
-    <section className="py-4 md:py-10 px-4 md:px-8 max-w-[1500px] mx-auto">
-      <div className="flex flex-col lg:flex-row gap-6 md:gap-8">
-        
+    <section className="relative pt-2 md:pt-4 pb-5 md:pb-8 px-3 sm:px-4 md:px-8 max-w-[1500px] mx-auto">
+      <div className="flex flex-col lg:flex-row gap-5 md:gap-6">
+
         {/* CAROUSEL CONTAINER (LEFT 60%) */}
         <div
-          className="lg:w-[60%] relative h-[380px] sm:h-[450px] md:h-[440px] rounded-[28px] md:rounded-[32px] p-[1.5px] shadow-2xl luxury-shadow flex flex-col group transition-all duration-700"
-          style={{ background: 'linear-gradient(135deg, rgba(241, 26, 26, 0.61), rgba(34,197,94,0.4), rgba(7, 90, 224, 0.4), rgba(8, 234, 200, 0.4))' }}
+          onMouseEnter={() => setCarouselHovered(true)}
+          onMouseLeave={() => setCarouselHovered(false)}
+          className="lg:w-[60%] relative h-[320px] sm:h-[400px] md:h-[425px] rounded-2xl md:rounded-[28px] p-[1px] bg-gradient-to-br from-blue-300/70 via-slate-200/80 to-amber-300/60 dark:from-blue-500/35 dark:via-white/10 dark:to-emerald-500/25 shadow-[0_14px_40px_-12px_rgba(15,23,42,0.12)] flex flex-col group transition-all duration-500"
         >
-          <div className="w-full h-full bg-[#fcfdfd] dark:bg-slate-900 rounded-[26px] md:rounded-[30px] relative overflow-hidden">
+          <div className="w-full h-full bg-white dark:bg-slate-900 rounded-[15px] md:rounded-[27px] relative overflow-hidden">
             {displaySlides.map((slide, idx) => {
               const isCurrent = idx === activeSlide;
-              let transitionClass = 'transition-all duration-[2000ms] ease-in-out ';
+              let transitionClass = 'transition-all duration-[1500ms] ease-in-out ';
               if (carouselSettings.heroTransition === 'zoom') {
-                transitionClass += isCurrent ? 'opacity-100 scale-100 z-10' : 'opacity-0 scale-110 z-0';
+                transitionClass += isCurrent ? 'opacity-100 scale-100 z-10' : 'opacity-0 scale-105 z-0 pointer-events-none';
               } else if (carouselSettings.heroTransition === 'slide') {
-                transitionClass += isCurrent ? 'opacity-100 translate-x-0 z-10' : 'opacity-0 translate-x-12 z-0';
+                transitionClass += isCurrent ? 'opacity-100 translate-x-0 z-10' : 'opacity-0 translate-x-10 z-0 pointer-events-none';
               } else {
-                transitionClass += isCurrent ? 'opacity-100 scale-100 z-10' : 'opacity-0 scale-[1.03] z-0';
+                transitionClass += isCurrent ? 'opacity-100 scale-100 z-10' : 'opacity-0 scale-[1.02] z-0 pointer-events-none';
               }
 
               return (
               <div
                 key={idx}
-                className={`absolute inset-0 p-2 md:p-3 ${transitionClass}`}
+                className={`absolute inset-0 p-1.5 md:p-2 ${transitionClass}`}
               >
-                <div className="w-full h-full relative rounded-[20px] md:rounded-[24px] overflow-hidden bg-slate-100/50 dark:bg-slate-900/50">
+                <div className="w-full h-full relative rounded-xl md:rounded-[22px] overflow-hidden bg-slate-50/70 dark:bg-slate-900/60">
                   <img
                     src={getMediaUrl(slide.image)}
                     alt={slide.title || 'Slide'}
-                    className="w-full h-full object-contain brightness-[1.02]"
+                    className="w-full h-full object-contain brightness-[1.01]"
                     onError={(e) => {
                       (e.currentTarget as HTMLImageElement).src = CAROUSEL_IMAGES[idx % CAROUSEL_IMAGES.length];
                     }}
                   />
                   {(hasValidText(slide.title) || hasValidText(slide.subtitle) || hasValidText(slide.buttonText)) && (
-                    <div className="absolute inset-0 bg-gradient-to-t from-white via-white/60 via-white/10 to-transparent dark:from-slate-950 dark:via-slate-900/60 dark:to-transparent flex items-end p-5 md:p-10 lg:p-12 pointer-events-none">
+                    <div className="absolute inset-0 bg-gradient-to-t from-white via-white/60 via-white/10 to-transparent dark:from-slate-950 dark:via-slate-900/60 dark:to-transparent flex items-end p-5 md:p-9 lg:p-10 pointer-events-none">
                       <div className="text-slate-900 dark:text-white max-w-2xl animate-in slide-in-from-bottom-8 duration-1000 pointer-events-auto">
                         {hasValidText(slide.badge) && (
-                          <div className="flex items-center gap-4 mb-3 md:mb-5 bg-brand/5 dark:bg-white/10 backdrop-blur-3xl w-fit px-4 py-2 rounded-2xl border border-brand/10 dark:border-white/10 shadow-sm">
+                          <div className="flex items-center gap-3 mb-2.5 md:mb-4 bg-brand/5 dark:bg-white/10 backdrop-blur-3xl w-fit px-3.5 py-1.5 rounded-2xl border border-brand/10 dark:border-white/10 shadow-sm">
                             <ShieldCheck className="w-3.5 md:w-4 h-3.5 md:h-4 text-brand dark:text-emerald-400 verified-badge-glow" />
-                            <span className="text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] md:tracking-[0.3em] text-brand dark:text-white">{slide.badge}</span>
+                            <span className="text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] text-brand dark:text-white">{slide.badge}</span>
                           </div>
                         )}
                         {hasValidText(slide.title) && (
-                          <h2 className="text-3xl md:text-4xl lg:text-5xl font-black mb-3 md:mb-4 tracking-tighter leading-[1.1] md:leading-[1] text-brand dark:text-white">
+                          <h2 className="text-2xl md:text-4xl lg:text-5xl font-black mb-2 md:mb-3 tracking-tighter leading-[1.08] text-brand dark:text-white">
                             {renderHighlightedText(slide.title)}
                           </h2>
                         )}
@@ -456,7 +490,7 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
                           </p>
                         )}
                         {hasValidText(slide.buttonText) && (
-                          <a href={slide.buttonLink || '#'} className="mt-5 inline-flex items-center gap-2 px-6 py-3 bg-brand text-white rounded-xl font-black text-xs hover:opacity-90 transition-all">
+                          <a href={slide.buttonLink || '#'} className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 bg-brand text-white rounded-xl font-black text-xs hover:opacity-90 transition-all">
                             {slide.buttonText} <ChevronRight size={14} />
                           </a>
                         )}
@@ -474,63 +508,80 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
                 <button
                   type="button"
                   onClick={() => setActiveSlide((prev) => (prev - 1 + displaySlides.length) % displaySlides.length)}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 md:w-10 md:h-10 rounded-full bg-slate-900/40 hover:bg-slate-900/80 text-white backdrop-blur-md flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 shadow-lg hover:scale-105 active:scale-95"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-8 h-8 md:w-9 md:h-9 rounded-full bg-slate-900/35 hover:bg-slate-900/75 text-white backdrop-blur-md flex items-center justify-center transition-all opacity-75 sm:opacity-0 group-hover:opacity-100 shadow-md hover:scale-105 active:scale-95 cursor-pointer"
                   aria-label="Previous Slide"
                 >
-                  <ChevronLeft className="w-5 h-5 -translate-x-0.5" />
+                  <ChevronLeft className="w-4 h-4 -translate-x-0.5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveSlide((prev) => (prev + 1) % displaySlides.length)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 md:w-10 md:h-10 rounded-full bg-slate-900/40 hover:bg-slate-900/80 text-white backdrop-blur-md flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 shadow-lg hover:scale-105 active:scale-95"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-8 h-8 md:w-9 md:h-9 rounded-full bg-slate-900/35 hover:bg-slate-900/75 text-white backdrop-blur-md flex items-center justify-center transition-all opacity-75 sm:opacity-0 group-hover:opacity-100 shadow-md hover:scale-105 active:scale-95 cursor-pointer"
                   aria-label="Next Slide"
                 >
-                  <ChevronRight className="w-5 h-5 translate-x-0.5" />
+                  <ChevronRight className="w-4 h-4 translate-x-0.5" />
                 </button>
               </>
             )}
 
-            {/* BOTTOM INDICATOR DOTS */}
+            {/* BOTTOM CENTERED SMART DOTS (Capped at max 5 + auto-fade after idle) */}
             {carouselSettings.heroShowIndicators && displaySlides.length > 1 && (
-              <div className="absolute bottom-6 md:bottom-11 left-6 md:left-12 flex gap-2 md:gap-3 z-20">
-                {displaySlides.map((_, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setActiveSlide(idx)}
-                    className={`h-1 md:h-1.5 rounded-full transition-all duration-1000 ${idx === activeSlide ? 'bg-brand dark:bg-emerald-500 w-12 md:w-16 shadow-lg' : 'bg-slate-300 dark:bg-white/40 w-3 md:w-4 hover:bg-slate-400'}`}
-                  />
-                ))}
+              <div
+                className={`absolute bottom-3 md:bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/70 dark:border-white/10 shadow-sm transition-opacity duration-700 ${
+                  dotsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                }`}
+              >
+                {dotWindow.indices.map((idx) => {
+                  const isEdge =
+                    displaySlides.length > MAX_VISIBLE_DOTS &&
+                    (idx === dotWindow.indices[0] || idx === dotWindow.indices[dotWindow.indices.length - 1]) &&
+                    idx !== activeSlide;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setActiveSlide(idx)}
+                      aria-label={`Go to slide ${idx + 1}`}
+                      className={`h-1.5 rounded-full transition-all duration-500 cursor-pointer ${
+                        idx === activeSlide
+                          ? 'bg-[#1d64f2] dark:bg-emerald-400 w-5 shadow-xs'
+                          : isEdge
+                          ? 'bg-slate-300/75 dark:bg-white/25 w-1.5 scale-75 hover:bg-slate-400'
+                          : 'bg-slate-300 dark:bg-white/40 w-1.5 hover:bg-slate-400'
+                      }`}
+                    />
+                  );
+                })}
               </div>
             )}
           </div>
         </div>
 
-        {/* IMPORTANT LIVE NOTICES BOX (RIGHT 40%) - EXACT MATCH WITH REFERENCE IMAGE */}
+        {/* IMPORTANT LIVE NOTICES BOX (RIGHT 40%) */}
         <div
-          className="lg:w-[40%] min-h-[350px] md:h-[440px] rounded-[28px] md:rounded-[32px] p-[1.5px] shadow-2xl luxury-shadow flex flex-col relative group transition-all duration-700"
-          style={{ background: 'linear-gradient(135deg, rgba(255,75,75,0.7), rgba(234,179,8,0.7), rgba(34,197,94,0.7), rgba(59,130,246,0.7))' }}
+          className="lg:w-[40%] min-h-[340px] md:h-[425px] rounded-2xl md:rounded-[28px] p-[1px] bg-gradient-to-br from-rose-200/75 via-slate-200/80 to-sky-300/70 dark:from-rose-500/25 dark:via-white/10 dark:to-sky-500/25 shadow-[0_14px_40px_-12px_rgba(15,23,42,0.12)] flex flex-col relative group transition-all duration-500"
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
           onTouchStart={() => setIsTouched(true)}
           onTouchEnd={() => setIsTouched(false)}
         >
-          <div className="w-full h-full bg-[#fcfdfd] dark:bg-slate-900 rounded-[26px] md:rounded-[30px] flex flex-col p-4 md:p-6 relative overflow-hidden shadow-inner flex-1">
+          <div className="w-full h-full bg-white/95 dark:bg-slate-900 rounded-[15px] md:rounded-[27px] flex flex-col p-4 md:p-5 relative overflow-hidden flex-1">
 
             {/* 1. HEADER AREA */}
-            <div className="flex items-center justify-between mb-4 shrink-0 relative z-10 px-1">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-red-50 dark:bg-red-500/10 rounded-2xl shadow-sm text-red-500 border border-red-100/60 dark:border-red-500/20">
-                  <AlertTriangle className="w-6 h-6 text-red-500" strokeWidth={2.2} />
+            <div className="flex items-center justify-between mb-3.5 shrink-0 relative z-10 px-0.5">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 bg-rose-50 dark:bg-rose-500/15 rounded-xl text-rose-500 border border-rose-100/80 dark:border-rose-500/20 shadow-2xs">
+                  <Megaphone className="w-5 h-5 text-rose-500" strokeWidth={2.2} />
                 </div>
-                <h3 className="font-extrabold text-[#1e293b] dark:text-white text-[22px] tracking-tight leading-none">
+                <h3 className="font-black text-[#031338] dark:text-white text-lg sm:text-[21px] tracking-tight leading-none">
                   Live Notices
                 </h3>
               </div>
-              
+
               <div className="relative">
-                <BellRing className="w-8 h-8 text-amber-500 drop-shadow-sm animate-bounce" strokeWidth={2.2} />
+                <BellRing className="w-7 h-7 text-amber-500 drop-shadow-sm animate-bounce" strokeWidth={2.2} />
                 {totalNotices > 0 && (
-                  <div className="absolute -top-1 -right-1 bg-[#ef4444] text-white text-[11px] font-black w-[20px] h-[20px] flex items-center justify-center rounded-full border-2 border-white dark:border-slate-900 shadow-sm">
+                  <div className="absolute -top-1 -right-1 bg-[#ef4444] text-white text-[10px] font-black w-[19px] h-[19px] flex items-center justify-center rounded-full border-2 border-white dark:border-slate-900 shadow-sm">
                     {totalNotices}
                   </div>
                 )}
@@ -539,7 +590,7 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
 
             {/* 2. NOTICE CARDS AREA (ANIMATED / EXPANDABLE) */}
             <div
-              className={`flex-1 flex flex-col gap-3 overflow-hidden relative z-10 pb-1 px-0.5 transition-all duration-500 ease-out ${getAnimationClasses()}`}
+              className={`flex-1 flex flex-col gap-2.5 overflow-hidden relative z-10 pb-1 px-0.5 transition-all duration-500 ease-out ${getAnimationClasses()}`}
               style={{ transitionDuration: `${settings.animationDuration || 600}ms` }}
             >
               {displayMessages.length > 0 ? (
@@ -552,77 +603,75 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
                   return (
                     <div
                       key={noticeId}
-                      className={`${getCardHeightClass()} rounded-[20px] bg-white dark:bg-slate-800/90 shadow-[0_4px_20px_rgba(0,0,0,0.04)] border border-slate-100 dark:border-slate-700/80 flex gap-3 sm:gap-4 items-start relative overflow-hidden transition-all duration-300 ${msg.actionUrl ? 'cursor-pointer hover:border-blue-200 dark:hover:border-blue-500/30' : ''}`}
+                      className={`${getCardHeightClass()} rounded-2xl bg-white dark:bg-slate-800/90 shadow-[0_3px_16px_rgba(15,23,42,0.04)] border border-slate-100 dark:border-slate-700/80 flex gap-3 items-start relative overflow-hidden transition-all duration-300 ${msg.actionUrl ? 'cursor-pointer hover:border-blue-200 dark:hover:border-blue-500/30' : ''}`}
                       onClick={() => {
                         if (msg.actionUrl) {
                           window.open(msg.actionUrl, msg.actionUrl.startsWith('http') ? '_blank' : '_self');
                         }
                       }}
                     >
-                      {/* Soft ambient tint on left matching reference cards */}
+                      {/* Soft ambient left-side tint matching reference */}
                       <div
-                        className={`absolute left-0 top-0 bottom-0 w-28 bg-gradient-to-r pointer-events-none ${
+                        className={`absolute left-0 top-0 bottom-0 w-24 bg-gradient-to-r pointer-events-none ${
                           idx % 2 === 0
-                            ? 'from-amber-100/50 via-emerald-100/20'
-                            : 'from-sky-100/50 via-teal-100/20'
-                        } to-transparent z-0`}
+                            ? 'from-amber-100/55 via-orange-50/20'
+                            : 'from-purple-100/55 via-sky-50/20'
+                        } dark:from-blue-500/10 to-transparent z-0`}
                       />
 
                       {/* Icon Container */}
-                      <div className="shrink-0 w-11 h-11 sm:w-13 sm:h-13 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 flex items-center justify-center z-10 mt-0.5">
+                      <div className="shrink-0 w-10 h-10 sm:w-11 sm:h-11 bg-white dark:bg-slate-900 rounded-xl shadow-xs border border-slate-200/70 dark:border-slate-700 flex items-center justify-center z-10 mt-0.5">
                         {renderNoticeIcon(msg)}
                       </div>
 
-                      {/* Vertical separator line matching reference screenshot */}
-                      <div className="h-8 sm:h-10 w-[1.5px] bg-slate-200/80 dark:bg-slate-700 shrink-0 z-10 mt-1" />
-
                       {/* Notice Content */}
                       <div className="flex-1 min-w-0 z-10 flex flex-col justify-center">
-                        {/* Title and Live Badge */}
-                        <div className="flex items-center gap-2 flex-wrap mb-1">
+                        <div className="flex items-start justify-between gap-2">
                           <h4
                             style={{ color: msg.titleColor || undefined }}
-                            className="text-[#0f172a] dark:text-white font-extrabold text-[13px] sm:text-[14px] uppercase tracking-tight line-clamp-2 leading-snug"
+                            className="text-[#031338] dark:text-white font-extrabold text-[12.5px] sm:text-[13.5px] uppercase tracking-tight line-clamp-2 leading-snug"
                           >
                             {noticeTitle}
                           </h4>
+                          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
                         </div>
 
-                        <div className="flex items-center gap-1.5 mb-1.5 flex-wrap">
-                          <span className="bg-[#fff1f2] dark:bg-rose-500/15 text-[#f43f5e] dark:text-rose-400 text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider inline-block">
-                            {msg.badge || 'LIVE'}
+                        <div className="flex items-center gap-1.5 my-1 flex-wrap">
+                          <span className="inline-flex items-center gap-1 bg-[#fff1f2] dark:bg-rose-500/15 text-[#f43f5e] dark:text-rose-400 text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">
+                            <span className="w-1 h-1 rounded-full bg-rose-500 animate-pulse" />
+                            <span>{msg.badge || 'LIVE'}</span>
                           </span>
                           {renderCategoryBadge(msg.type || 'Important')}
                         </div>
 
-                        {/* Description Preview or Expanded */}
-                        <div className="flex flex-col gap-1.5">
+                        <div className="flex flex-col gap-1">
                           <p
                             style={{ color: msg.descriptionColor || undefined }}
-                            className={`text-[12px] sm:text-[13px] text-slate-600 dark:text-slate-300 font-medium leading-relaxed ${
-                              isExpanded ? 'max-h-40 overflow-y-auto pr-1.5 custom-scroll' : 'line-clamp-2'
+                            className={`text-[11.5px] sm:text-[12.5px] text-slate-600 dark:text-slate-300 font-medium leading-relaxed ${
+                              isExpanded ? 'max-h-36 overflow-y-auto pr-1 custom-scroll' : 'line-clamp-2'
                             }`}
                           >
                             {renderHighlightedText(descriptionText)}
                           </p>
 
-                          <div className="flex items-center justify-between gap-2 pt-0.5 flex-wrap">
-                            {/* Action Button: Solid Blue or Gradient */}
-                            {renderActionButton(msg, false)}
+                          {(msg.actionUrl || descriptionText.length > 50) && (
+                            <div className="flex items-center justify-between gap-2 pt-0.5 flex-wrap">
+                              {renderActionButton(msg, false)}
 
-                            {/* See More / See Less Toggle */}
-                            {descriptionText.length > 50 && (
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setExpandedNoticeId(isExpanded ? null : noticeId);
-                                }}
-                                className="text-blue-600 hover:text-blue-700 dark:text-blue-400 font-bold text-[11px] sm:text-[12px] inline-flex items-center gap-0.5 shrink-0 whitespace-nowrap cursor-pointer select-none transition-colors ml-auto pl-1"
-                              >
-                                {isExpanded ? 'See Less <' : 'See More >'}
-                              </button>
-                            )}
-                          </div>
+                              {descriptionText.length > 50 && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setExpandedNoticeId(isExpanded ? null : noticeId);
+                                  }}
+                                  className="text-blue-600 hover:text-blue-700 dark:text-sky-400 font-bold text-[11px] inline-flex items-center gap-0.5 shrink-0 whitespace-nowrap cursor-pointer select-none transition-colors ml-auto pl-1"
+                                >
+                                  {isExpanded ? 'See Less <' : 'See More >'}
+                                </button>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -636,16 +685,17 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
               )}
             </div>
 
-            {/* 3. RAINBOW ACTION BUTTON: "See All Notices >" */}
-            <div className="mt-auto pt-3 z-10 px-0.5">
+            {/* 3. SLEEK ACTION BUTTON: "See All Notices →" */}
+            <div className="mt-auto pt-2.5 z-10">
               <button
+                type="button"
                 onClick={() => setIsModalOpen(true)}
-                className="w-full py-[13px] sm:py-[14px] rounded-full font-bold text-white text-[15px] sm:text-[16px] shadow-[0_8px_20px_rgba(251,113,133,0.25)] flex items-center justify-center gap-2 relative overflow-hidden group/btn transition-transform hover:scale-[1.02] active:scale-95"
-                style={{ background: 'linear-gradient(to right, #f43f5e, #f97316, #eab308, #10b981, #0ea5e9)' }}
+                className="w-full py-3 rounded-full font-extrabold text-white text-sm shadow-[0_8px_22px_-6px_rgba(37,99,235,0.4)] flex items-center justify-center gap-2 relative overflow-hidden group/btn transition-all hover:scale-[1.015] active:scale-98 cursor-pointer"
+                style={{ background: 'linear-gradient(90deg, #0052cc 0%, #2563eb 38%, #10b981 68%, #f59e0b 86%, #ec4899 100%)' }}
               >
-                <div className="absolute inset-0 bg-white/20 opacity-0 group-hover/btn:opacity-100 transition-opacity pointer-events-none" />
+                <div className="absolute inset-0 bg-white/15 opacity-0 group-hover/btn:opacity-100 transition-opacity pointer-events-none" />
                 <span>See All Notices</span>
-                <ChevronRight className="w-5 h-5" strokeWidth={2.5} />
+                <ChevronRight className="w-4 h-4 group-hover/btn:translate-x-0.5 transition-transform" strokeWidth={2.5} />
               </button>
             </div>
 

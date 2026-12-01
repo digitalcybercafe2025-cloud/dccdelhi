@@ -1,5 +1,9 @@
 import React, { useState, useRef } from 'react';
-import { Search, Loader2, FileText, CheckCircle, Clock, Copy, XCircle, AlertTriangle, RefreshCw, Hash, Download, Image as ImageIcon } from 'lucide-react';
+import {
+    Search, Loader2, FileText, CheckCircle, Clock, Copy, XCircle,
+    AlertTriangle, RefreshCw, Hash, Download, Image as ImageIcon,
+    Zap, Bell, ShieldCheck, ClipboardCheck
+} from 'lucide-react';
 import api from '../api/axios';
 import { generateReceiptFromElement } from '../utils/pdfGenerator';
 import { AcknowledgementReceipt } from '../components/AcknowledgementReceipt';
@@ -143,39 +147,156 @@ export const TrackApplication: React.FC = () => {
     const conf = application ? STATUS_CONFIG[application.status] : null;
 
     return (
-        <div className="min-h-screen py-12 px-4 transition-colors duration-500" style={{ backgroundColor: 'var(--app-bg)' }}>
-            <div className="max-w-2xl mx-auto">
+        <div className="relative min-h-screen py-10 md:py-14 px-4 overflow-hidden transition-colors duration-500" style={{ backgroundColor: 'var(--app-bg)' }}>
+            {/* Ambient Pastel Wavy Gradient Background */}
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                <div className="absolute -top-24 -left-24 w-[480px] h-[340px] rounded-full bg-gradient-to-br from-blue-300/35 via-purple-200/25 to-sky-200/20 dark:from-blue-600/15 dark:via-purple-600/10 dark:to-sky-500/5 blur-3xl" />
+                <div className="absolute -top-20 -right-24 w-[480px] h-[340px] rounded-full bg-gradient-to-bl from-emerald-200/30 via-sky-200/25 to-amber-200/25 dark:from-emerald-500/10 dark:via-sky-500/10 dark:to-amber-500/5 blur-3xl" />
+                <div className="absolute -bottom-24 left-1/4 w-[520px] h-[280px] rounded-full bg-gradient-to-r from-sky-200/25 via-indigo-200/15 to-emerald-200/20 dark:from-sky-500/10 dark:via-indigo-500/10 dark:to-emerald-500/5 blur-3xl" />
+
+                {/* Top Subtle Wave Ribbon */}
+                <svg
+                    viewBox="0 0 1440 220"
+                    fill="none"
+                    preserveAspectRatio="none"
+                    className="absolute top-0 left-0 w-full h-40 md:h-52 opacity-60 dark:opacity-20"
+                    aria-hidden="true"
+                >
+                    <defs>
+                        <linearGradient id="dcc-track-wave-top" x1="0" y1="0" x2="1440" y2="120" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stopColor="#93c5fd" stopOpacity="0.45" />
+                            <stop offset="35%" stopColor="#c4b5fd" stopOpacity="0.28" />
+                            <stop offset="70%" stopColor="#99f6e4" stopOpacity="0.28" />
+                            <stop offset="100%" stopColor="#fde68a" stopOpacity="0.35" />
+                        </linearGradient>
+                    </defs>
+                    <path
+                        d="M-40 55 C260 155, 480 -15, 780 80 C1060 170, 1250 20, 1480 90 L1480 0 L-40 0 Z"
+                        fill="url(#dcc-track-wave-top)"
+                    />
+                </svg>
+
+                {/* Bottom Subtle Wave Ribbon */}
+                <svg
+                    viewBox="0 0 1440 160"
+                    fill="none"
+                    preserveAspectRatio="none"
+                    className="absolute bottom-0 left-0 w-full h-28 md:h-36 opacity-50 dark:opacity-15"
+                    aria-hidden="true"
+                >
+                    <defs>
+                        <linearGradient id="dcc-track-wave-bottom" x1="0" y1="0" x2="1440" y2="140" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stopColor="#bae6fd" stopOpacity="0.35" />
+                            <stop offset="50%" stopColor="#c7d2fe" stopOpacity="0.25" />
+                            <stop offset="100%" stopColor="#a7f3d0" stopOpacity="0.35" />
+                        </linearGradient>
+                    </defs>
+                    <path
+                        d="M-40 90 C320 20, 620 145, 960 65 C1200 10, 1340 80, 1480 45 L1480 160 L-40 160 Z"
+                        fill="url(#dcc-track-wave-bottom)"
+                    />
+                </svg>
+            </div>
+
+            <div className="relative z-10 max-w-3xl mx-auto">
 
                 {/* ─── Header ─── */}
-                <div className="text-center mb-12">
-                    <div className="w-14 h-14 rounded-2xl bg-brand dark:bg-emerald-600 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-brand/30 dark:shadow-emerald-500/20">
-                        <Search className="w-7 h-7 text-white" />
+                <div className="text-center mb-8 md:mb-10">
+                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#003380] via-[#1d64f2] to-[#38bdf8] dark:from-emerald-600 dark:to-teal-500 flex items-center justify-center mx-auto mb-4 shadow-[0_10px_28px_-6px_rgba(29,100,242,0.45)] ring-4 ring-white/70 dark:ring-slate-900/70">
+                        <Search className="w-6 h-6 text-white" />
                     </div>
-                    <h1 className="text-3xl md:text-4xl font-black text-slate-900 dark:text-white mb-2 tracking-tighter">Track Your Application</h1>
-                    <p className="text-slate-500 dark:text-slate-400 font-bold text-sm">Enter your Tracking ID to see real-time status updates.</p>
+                    <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-[#031338] dark:text-white tracking-tight">
+                        Track Your <span className="text-[#1d64f2] dark:text-sky-400">Application</span>
+                    </h1>
+                    <p className="text-slate-500 dark:text-slate-400 font-semibold text-xs sm:text-sm mt-1.5">
+                        Enter your Tracking ID to see real-time status updates.
+                    </p>
+                    <div className="w-24 h-[2.5px] rounded-full bg-gradient-to-r from-blue-600 via-sky-400 to-emerald-500 mx-auto mt-3" />
                 </div>
 
-                {/* ─── Search Form ─── */}
-                <form onSubmit={handleTrack} className="relative max-w-lg mx-auto mb-12">
-                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                        <Hash className="h-5 w-5 text-slate-400" />
+                {/* ─── Pill Search Form with Subtle Gradient Border ─── */}
+                <form onSubmit={handleTrack} className="max-w-xl mx-auto mb-8">
+                    <div className="rounded-full p-[1.5px] bg-gradient-to-r from-blue-500/70 via-indigo-400/60 to-emerald-400/70 shadow-[0_12px_36px_-10px_rgba(29,100,242,0.22)] focus-within:shadow-[0_14px_40px_-8px_rgba(29,100,242,0.34)] transition-shadow">
+                        <div className="relative flex items-center rounded-full bg-white dark:bg-slate-900 p-1.5">
+                            <div className="ml-1.5 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
+                                <Hash className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-slate-500 dark:text-slate-400" />
+                            </div>
+                            <input
+                                type="text"
+                                value={trackingId}
+                                onChange={(e) => setTrackingId(e.target.value)}
+                                placeholder="e.g. PAN-2026-X8291..."
+                                className="flex-1 min-w-0 bg-transparent px-3 sm:px-4 py-2.5 outline-none font-bold text-xs sm:text-sm text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                            />
+                            <button
+                                type="submit"
+                                disabled={loading || !trackingId.trim()}
+                                className="px-5 sm:px-7 py-2.5 sm:py-3 rounded-full bg-gradient-to-r from-[#003380] to-[#1d64f2] dark:from-emerald-600 dark:to-teal-500 text-white font-black text-[11px] sm:text-xs uppercase tracking-widest hover:opacity-95 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 shadow-md shadow-blue-600/20 shrink-0 cursor-pointer"
+                            >
+                                {loading ? (
+                                    <Loader2 className="animate-spin w-4 h-4" />
+                                ) : (
+                                    <>
+                                        <Search className="w-3.5 h-3.5" />
+                                        <span>Track</span>
+                                    </>
+                                )}
+                            </button>
+                        </div>
                     </div>
-                    <input
-                        type="text"
-                        value={trackingId}
-                        onChange={(e) => setTrackingId(e.target.value)}
-                        placeholder="e.g. PAN-2026-X8291..."
-                        className="w-full pl-12 pr-32 py-4 rounded-2xl border border-slate-200 dark:border-white/10 outline-none focus:ring-4 focus:ring-brand/20 dark:focus:ring-emerald-500/20 font-bold placeholder:text-slate-300 dark:placeholder:text-slate-600 transition-all shadow-xl text-sm"
-                        style={{ backgroundColor: 'var(--card-bg)', color: 'var(--text-color)' }}
-                    />
-                    <button
-                        type="submit"
-                        disabled={loading || !trackingId.trim()}
-                        className="absolute inset-y-2 right-2 px-5 bg-brand dark:bg-emerald-600 rounded-xl text-white font-black text-xs uppercase tracking-widest hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-                    >
-                        {loading ? <Loader2 className="animate-spin w-4 h-4" /> : <><Search className="w-3.5 h-3.5" /> Track</>}
-                    </button>
                 </form>
+
+                {/* ─── Feature Highlights Strip ─── */}
+                {!application && (
+                    <div className="max-w-2xl mx-auto mb-7 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-0 sm:divide-x divide-slate-200/80 dark:divide-white/10 px-2">
+                        <div className="flex items-center sm:justify-center gap-2.5 px-3 py-1.5">
+                            <span className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                                <Zap className="w-4 h-4" />
+                            </span>
+                            <div className="leading-tight">
+                                <p className="text-xs font-black text-slate-800 dark:text-white">Real-Time Status</p>
+                                <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">Get instant updates</p>
+                            </div>
+                        </div>
+
+                        <div className="flex items-center sm:justify-center gap-2.5 px-3 py-1.5">
+                            <span className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                                <Bell className="w-4 h-4" />
+                            </span>
+                            <div className="leading-tight">
+                                <p className="text-xs font-black text-slate-800 dark:text-white">Application Alerts</p>
+                                <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">Stay informed always</p>
+                            </div>
+                        </div>
+
+                        <div className="flex items-center sm:justify-center gap-2.5 px-3 py-1.5">
+                            <span className="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+                                <ShieldCheck className="w-4 h-4" />
+                            </span>
+                            <div className="leading-tight">
+                                <p className="text-xs font-black text-slate-800 dark:text-white">Safe &amp; Secure</p>
+                                <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">Your data is protected</p>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* ─── Where to Find Your Tracking ID Helper Card ─── */}
+                {!application && !error && (
+                    <div className="max-w-xl mx-auto mb-8 p-4 sm:p-5 rounded-2xl bg-white/85 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-white/10 shadow-[0_10px_30px_-10px_rgba(15,23,42,0.08)] flex items-center gap-4">
+                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-50 to-sky-100 dark:from-blue-500/15 dark:to-sky-500/10 border border-blue-200/60 dark:border-blue-400/20 text-[#1d64f2] dark:text-sky-400 flex items-center justify-center shrink-0">
+                            <ClipboardCheck className="w-6 h-6" />
+                        </div>
+                        <div className="min-w-0">
+                            <h3 className="text-xs sm:text-sm font-black text-[#031338] dark:text-white">
+                                Where to find your Tracking ID?
+                            </h3>
+                            <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 leading-relaxed mt-0.5">
+                                Your Tracking ID is mentioned on the application receipt or in the confirmation message (SMS/Email/WhatsApp) you received after applying.
+                            </p>
+                        </div>
+                    </div>
+                )}
 
                 {/* ─── Error ─── */}
                 {error && (

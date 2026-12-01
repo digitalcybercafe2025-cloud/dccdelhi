@@ -25,7 +25,10 @@ import {
     HelpCircle,
     Users,
     Star,
-    Zap
+    Zap,
+    Link2,
+    Megaphone,
+    Palette
 } from 'lucide-react';
 import api from '../src/api/axios';
 import { SERVICES } from '../constants';
@@ -315,34 +318,65 @@ export const Footer: React.FC<FooterProps> = ({ onSecretAdminAuth, themeColor = 
     return (
         <>
             <footer
-                className="border-t border-slate-200 dark:border-white/10 pt-10 pb-28 md:pb-8 px-4 md:px-8 transition-colors duration-500 bg-white dark:bg-slate-950"
+                className="relative overflow-hidden border-t border-slate-200 dark:border-white/10 pt-10 pb-28 md:pb-8 px-4 md:px-8 transition-colors duration-500 bg-white dark:bg-slate-950"
                 style={{ backgroundColor: 'var(--section-bg, #ffffff)' }}
             >
-                <div className="max-w-[1500px] mx-auto">
+                {/* Ambient Soft Pastel Gradient Aura (Matching Reference Footer) */}
+                <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                    <div className="absolute -top-20 -left-24 w-[420px] h-[260px] rounded-full bg-gradient-to-br from-purple-200/45 via-rose-200/30 to-sky-200/20 dark:from-purple-600/15 dark:via-rose-500/10 dark:to-sky-500/5 blur-3xl" />
+                    <div className="absolute -top-24 -right-20 w-[440px] h-[280px] rounded-full bg-gradient-to-bl from-emerald-200/40 via-sky-200/30 to-indigo-200/20 dark:from-emerald-500/10 dark:via-sky-500/10 dark:to-indigo-600/10 blur-3xl" />
+                </div>
+
+                <div className="relative z-10 max-w-[1500px] mx-auto">
                     {/* ── TOP SECTION: Multi-column Header Grid ── */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 pb-10">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6 lg:gap-5 xl:gap-6 pb-8">
 
                         {/* BRAND COLUMN */}
-                        <div className="lg:col-span-4 space-y-3">
+                        <div className="lg:col-span-3 space-y-2.5">
                             <div className="flex items-center gap-3">
                                 <img
                                     src="/digital-india-logo.png"
-                                    className="h-10 w-auto object-contain"
+                                    className="h-10 w-auto object-contain shrink-0"
                                     alt="Digital India"
                                 />
-                                <div className="h-6 w-[1.5px] bg-slate-200 dark:bg-white/10" />
-                                <span className="font-black text-xl text-slate-900 dark:text-white tracking-tight leading-none">
-                                    {settings.siteName || 'Digital Cyber Cafe'}
-                                </span>
+                                <div className="w-[1.5px] h-8 bg-gradient-to-b from-transparent via-blue-600/75 dark:via-sky-400/70 to-transparent rounded-full shrink-0" />
+                                <div className="relative leading-none pt-1">
+                                    <svg
+                                        viewBox="0 0 180 18"
+                                        fill="none"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        className="absolute -top-2 right-0 w-[62%] h-2.5 pointer-events-none"
+                                        aria-hidden="true"
+                                    >
+                                        <defs>
+                                            <linearGradient id="dcc-footer-arc-gold" x1="0" y1="15" x2="180" y2="15" gradientUnits="userSpaceOnUse">
+                                                <stop offset="0%" stopColor="#d97706" stopOpacity="0.2" />
+                                                <stop offset="25%" stopColor="#fde047" />
+                                                <stop offset="55%" stopColor="#eab308" />
+                                                <stop offset="85%" stopColor="#fef08a" />
+                                                <stop offset="100%" stopColor="#b45309" stopOpacity="0.25" />
+                                            </linearGradient>
+                                        </defs>
+                                        <path
+                                            d="M4 15 C45 1 135 1 176 14 C135 5.5 45 5.5 4 15 Z"
+                                            fill="url(#dcc-footer-arc-gold)"
+                                        />
+                                    </svg>
+                                    <span className="font-black text-lg sm:text-xl tracking-tight leading-none flex items-baseline gap-1">
+                                        <span className="text-[#031338] dark:text-white transition-colors">Digital</span>
+                                        <span className="text-[#0044cc] dark:text-sky-400 transition-colors">Cyber</span>
+                                        <span className="text-[#031338] dark:text-white transition-colors">Cafe</span>
+                                    </span>
+                                </div>
                             </div>
                             <p className="text-slate-500 dark:text-slate-400 font-semibold text-xs leading-relaxed max-w-sm">
                                 {settings.slogan || 'Official assistance for Aadhaar, PAN, Passport, and Academic documentation. Bridging the digital divide with security and speed.'}
                             </p>
 
-                            {/* Service Online Indicator + 4 Website Theme Color Dots */}
-                            <div className="pt-1.5 flex flex-wrap items-center gap-2">
+                            {/* Service Online Indicator + Theme Selector Row Below */}
+                            <div className="pt-1.5 flex flex-col items-start gap-2.5">
                                 {serverStatus === 'online' ? (
-                                    <div className="px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 inline-flex items-center gap-2 max-w-full">
+                                    <div className="px-3.5 py-1.5 rounded-full bg-emerald-50/95 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 shadow-[0_3px_12px_rgba(16,185,129,0.12)] inline-flex items-center gap-2 max-w-full">
                                         <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                                         <div className="text-[10px] font-black tracking-tight text-emerald-800 dark:text-emerald-400 flex items-center gap-1.5 whitespace-nowrap">
                                             <span className="uppercase tracking-wider">SERVERS ONLINE</span>
@@ -368,17 +402,18 @@ export const Footer: React.FC<FooterProps> = ({ onSecretAdminAuth, themeColor = 
 
                                 {setThemeColor && (
                                     <div
-                                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-100/90 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 shadow-xs"
+                                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/90 dark:bg-white/5 border border-slate-200/90 dark:border-white/10 shadow-[0_3px_12px_rgba(15,23,42,0.06)]"
                                         title="Change Website Theme Color"
                                     >
-                                        <span className="text-[9px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-0.5">
+                                        <Palette className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300 shrink-0" />
+                                        <span className="text-[10px] font-extrabold text-slate-700 dark:text-slate-200">
                                             Theme
                                         </span>
                                         {([
-                                            { id: 'blue', cls: 'bg-[#003380]', label: 'Blue' },
-                                            { id: 'green', cls: 'bg-[#059669]', label: 'Green' },
+                                            { id: 'blue', cls: 'bg-[#6384b5]', label: 'Blue' },
+                                            { id: 'green', cls: 'bg-[#74c6a7]', label: 'Green' },
                                             { id: 'red', cls: 'bg-[#be123c]', label: 'Red' },
-                                            { id: 'orange', cls: 'bg-[#c2410c]', label: 'Orange' }
+                                            { id: 'orange', cls: 'bg-[#f4b183]', label: 'Orange' }
                                         ] as { id: ThemeColor; cls: string; label: string }[]).map((color) => (
                                             <button
                                                 key={color.id}
@@ -386,8 +421,8 @@ export const Footer: React.FC<FooterProps> = ({ onSecretAdminAuth, themeColor = 
                                                 onClick={() => setThemeColor(color.id)}
                                                 className={`w-4 h-4 rounded-full transition-all duration-300 cursor-pointer ${color.cls} ${
                                                     themeColor === color.id
-                                                        ? 'ring-2 ring-offset-1 ring-slate-500 dark:ring-slate-300 dark:ring-offset-slate-900 scale-110 opacity-100'
-                                                        : 'opacity-45 hover:opacity-100 hover:scale-110'
+                                                        ? 'ring-2 ring-offset-1 ring-slate-600 dark:ring-slate-300 dark:ring-offset-slate-900 scale-110 opacity-100'
+                                                        : 'opacity-70 hover:opacity-100 hover:scale-110'
                                                 }`}
                                                 title={`Switch to ${color.label} theme`}
                                                 aria-label={`Switch to ${color.label} theme`}
@@ -400,8 +435,9 @@ export const Footer: React.FC<FooterProps> = ({ onSecretAdminAuth, themeColor = 
 
                         {/* QUICK LINKS COLUMN */}
                         <div className="lg:col-span-2 space-y-3">
-                            <h4 className="text-[10px] font-black text-slate-900 dark:text-white uppercase tracking-widest">
-                                Quick Links
+                            <h4 className="text-[10px] font-black text-slate-900 dark:text-white uppercase tracking-widest flex items-center gap-1.5">
+                                <Link2 className="w-3.5 h-3.5 text-slate-700 dark:text-slate-300 shrink-0" />
+                                <span>Quick Links</span>
                             </h4>
                             <ul className="space-y-2 text-xs font-bold text-slate-600 dark:text-slate-400">
                                 <li>
@@ -469,8 +505,9 @@ export const Footer: React.FC<FooterProps> = ({ onSecretAdminAuth, themeColor = 
 
                         {/* DIGITAL SOLUTIONS COLUMN */}
                         <div className="lg:col-span-2 space-y-3">
-                            <h4 className="text-[10px] font-black text-slate-900 dark:text-white uppercase tracking-widest">
-                                Digital Solutions
+                            <h4 className="text-[10px] font-black text-slate-900 dark:text-white uppercase tracking-widest flex items-center gap-1.5">
+                                <Layers className="w-3.5 h-3.5 text-slate-700 dark:text-slate-300 shrink-0" />
+                                <span>Digital Solutions</span>
                             </h4>
                             <ul className="space-y-2 text-xs font-bold text-slate-600 dark:text-slate-400">
                                 <li>
@@ -525,12 +562,13 @@ export const Footer: React.FC<FooterProps> = ({ onSecretAdminAuth, themeColor = 
                         </div>
 
                         {/* CONNECT & FOLLOW US WRAPPER (with Live Trust Stats Pill directly underneath) */}
-                        <div className="md:col-span-2 lg:col-span-4 flex flex-col justify-between gap-5">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+                        <div className="md:col-span-2 lg:col-span-5 flex flex-col justify-between gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 sm:gap-4">
                                 {/* CONNECT COLUMN */}
-                                <div className="space-y-3">
-                                    <h4 className="text-[10px] font-black text-slate-900 dark:text-white uppercase tracking-widest">
-                                        Connect
+                                <div className="sm:col-span-5 space-y-3">
+                                    <h4 className="text-[10px] font-black text-slate-900 dark:text-white uppercase tracking-widest flex items-center gap-1.5">
+                                        <Users className="w-3.5 h-3.5 text-slate-700 dark:text-slate-300 shrink-0" />
+                                        <span>Connect</span>
                                     </h4>
                                     <ul className="space-y-2 text-xs font-bold">
                                         <li>
@@ -576,12 +614,13 @@ export const Footer: React.FC<FooterProps> = ({ onSecretAdminAuth, themeColor = 
                                 </div>
 
                                 {/* FOLLOW US COLUMN */}
-                                <div className="space-y-3">
+                                <div className="sm:col-span-7 space-y-3">
                                     <div>
-                                        <h4 className="text-[10px] font-black text-slate-900 dark:text-white uppercase tracking-widest mb-2.5">
-                                            Follow Us
+                                        <h4 className="text-[10px] font-black text-slate-900 dark:text-white uppercase tracking-widest mb-2.5 flex items-center gap-1.5">
+                                            <Megaphone className="w-3.5 h-3.5 text-slate-700 dark:text-slate-300 shrink-0" />
+                                            <span>Follow Us</span>
                                         </h4>
-                                        <div className="flex items-center gap-2 flex-wrap">
+                                        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
                                             {/* Instagram */}
                                             <a
                                                 href={settings.instagramUrl || 'https://instagram.com/'}
@@ -651,20 +690,20 @@ export const Footer: React.FC<FooterProps> = ({ onSecretAdminAuth, themeColor = 
                                 </div>
                             </div>
 
-                            {/* Live Website Trust Stats Pill (Happy Customers | Average Rating | Live on website) */}
+                            {/* Live Website Trust Stats Pill (Compact & Full Labels Visible) */}
                             {(!liveTrustStats || liveTrustStats.enabled) && (
-                                <div className="rounded-2xl bg-white dark:bg-slate-900/95 border border-slate-200/80 dark:border-white/10 shadow-[0_6px_24px_rgba(15,23,42,0.05)] px-3 py-2.5 flex items-center justify-between gap-2 overflow-x-auto">
+                                <div className="rounded-2xl bg-white dark:bg-slate-900/95 border border-slate-200/80 dark:border-white/10 shadow-[0_6px_22px_rgba(15,23,42,0.05)] px-3 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-2">
                                     {(liveTrustStats?.display?.happyCustomersVisible ?? true) && (
-                                        <div className="flex items-center gap-2 min-w-0 flex-1">
-                                            <div className="relative w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                                        <div className="flex items-center gap-2 shrink-0">
+                                            <div className="relative w-7 h-7 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
                                                 <Users className="w-3.5 h-3.5" />
                                                 <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900 animate-pulse" />
                                             </div>
-                                            <div className="min-w-0 leading-tight">
-                                                <p className="text-xs sm:text-sm font-black text-emerald-700 dark:text-emerald-400 tabular-nums truncate">
+                                            <div className="leading-tight">
+                                                <p className="text-xs font-black text-emerald-700 dark:text-emerald-400 tabular-nums whitespace-nowrap">
                                                     {(liveTrustStats?.display?.happyCustomers ?? 0).toLocaleString('en-IN')}+
                                                 </p>
-                                                <p className="text-[9px] font-bold text-slate-500 dark:text-slate-400 truncate">
+                                                <p className="text-[9.5px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
                                                     Happy Customers
                                                 </p>
                                             </div>
@@ -673,19 +712,19 @@ export const Footer: React.FC<FooterProps> = ({ onSecretAdminAuth, themeColor = 
 
                                     {(liveTrustStats?.display?.happyCustomersVisible ?? true) &&
                                         (liveTrustStats?.display?.avgRatingVisible ?? true) && (
-                                            <div className="w-[1px] h-7 bg-slate-200 dark:bg-white/10 shrink-0" />
+                                            <div className="hidden sm:block w-[1px] h-6 bg-slate-200 dark:bg-white/10 shrink-0" />
                                         )}
 
                                     {(liveTrustStats?.display?.avgRatingVisible ?? true) && (
-                                        <div className="flex items-center gap-2 min-w-0 flex-1">
-                                            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                                        <div className="flex items-center gap-2 shrink-0">
+                                            <div className="w-7 h-7 rounded-full bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
                                                 <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
                                             </div>
-                                            <div className="min-w-0 leading-tight">
-                                                <p className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tabular-nums truncate">
+                                            <div className="leading-tight">
+                                                <p className="text-xs font-black text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
                                                     {(liveTrustStats?.display?.avgRating ?? 5.0).toFixed(1)}/5
                                                 </p>
-                                                <p className="text-[9px] font-bold text-slate-500 dark:text-slate-400 truncate">
+                                                <p className="text-[9.5px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
                                                     Average Rating
                                                 </p>
                                             </div>
@@ -694,20 +733,20 @@ export const Footer: React.FC<FooterProps> = ({ onSecretAdminAuth, themeColor = 
 
                                     {(liveTrustStats?.display?.avgRatingVisible ?? true) &&
                                         (liveTrustStats?.display?.liveCountVisible ?? true) && (
-                                            <div className="w-[1px] h-7 bg-slate-200 dark:bg-white/10 shrink-0" />
+                                            <div className="hidden sm:block w-[1px] h-6 bg-slate-200 dark:bg-white/10 shrink-0" />
                                         )}
 
                                     {(liveTrustStats?.display?.liveCountVisible ?? true) && (
-                                        <div className="flex items-center gap-2 min-w-0 flex-1">
-                                            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-emerald-50/80 dark:bg-emerald-500/10 text-emerald-500 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                                        <div className="flex items-center gap-2 shrink-0">
+                                            <div className="w-7 h-7 rounded-full bg-emerald-50/80 dark:bg-emerald-500/10 text-emerald-500 dark:text-emerald-400 flex items-center justify-center shrink-0">
                                                 <Zap className="w-3.5 h-3.5 fill-emerald-500/20" />
                                             </div>
-                                            <div className="min-w-0 leading-tight">
-                                                <p className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tabular-nums truncate">
+                                            <div className="leading-tight">
+                                                <p className="text-xs font-black text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
                                                     {(liveTrustStats?.display?.liveCount ?? 1).toLocaleString('en-IN')}
                                                 </p>
-                                                <p className="text-[9px] font-bold text-slate-500 dark:text-slate-400 truncate">
-                                                    Live on website
+                                                <p className="text-[9.5px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                                                    Live on Website
                                                 </p>
                                             </div>
                                         </div>
@@ -718,8 +757,9 @@ export const Footer: React.FC<FooterProps> = ({ onSecretAdminAuth, themeColor = 
 
                     </div>
 
-                    {/* ── 3. TRUST & SERVICE HIGHLIGHTS (Slim Horizontal Feature Strip) ── */}
-                    <div className="mt-2 mb-8 p-4 md:p-5 rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-slate-900/40 shadow-xs">
+                    {/* ── 3. TRUST & SERVICE HIGHLIGHTS (Soft Gradient Border Horizontal Feature Strip) ── */}
+                    <div className="mt-2 mb-8 rounded-2xl p-[1px] bg-gradient-to-r from-blue-300/60 via-purple-300/50 to-amber-300/60 dark:from-blue-500/25 dark:via-purple-500/20 dark:to-amber-500/25 shadow-[0_6px_24px_-8px_rgba(15,23,42,0.06)]">
+                        <div className="p-4 md:p-5 rounded-[15px] bg-white/95 dark:bg-slate-900/90 backdrop-blur-sm">
                         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-6 items-center">
                             {/* Fast & Reliable */}
                             <div className="flex items-center gap-3">
@@ -772,9 +812,10 @@ export const Footer: React.FC<FooterProps> = ({ onSecretAdminAuth, themeColor = 
                                 </div>
                                 <div className="leading-tight">
                                     <p className="text-xs font-black text-slate-900 dark:text-white">Digital Solutions</p>
-                                    <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400 mt-0.5">Web, Design & App Services</p>
+                                    <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400 mt-0.5">Web, Design &amp; App Services</p>
                                 </div>
                             </div>
+                        </div>
                         </div>
                     </div>
 

@@ -4,7 +4,7 @@ import { ServiceCard, ServiceCardHoverEffect } from '../../components/ServiceCar
 import { Service } from '../../types';
 import { SERVICES } from '../../constants';
 import api from '../api/axios';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Layers } from 'lucide-react';
 
 let cachedAllServices: Service[] | null = null;
 let cachedAllServicesHover: ServiceCardHoverEffect | null = null;
@@ -69,15 +69,50 @@ export const AllServices: React.FC = () => {
     }
 
     return (
-        <div className="min-h-screen transition-colors duration-500 pt-5 md:pt-7 pb-12 px-4 md:px-6" style={{ backgroundColor: 'var(--app-bg)' }}>
-            <div className="max-w-[1500px] mx-auto">
-                <div className="mb-6 md:mb-8">
-                    <div className="flex items-center gap-3 mb-2">
-                        <span className="w-8 h-1 bg-brand dark:bg-emerald-500 rounded-full"></span>
-                        <span className="text-[10px] font-black text-brand dark:text-emerald-400 uppercase tracking-[0.2em]">Full Portfolio</span>
+        <div className="relative min-h-screen overflow-hidden transition-colors duration-500 pt-8 md:pt-11 pb-14 px-4 sm:px-6 lg:px-8" style={{ backgroundColor: 'var(--app-bg)' }}>
+            {/* Ambient Pastel Wavy Gradient Background (Matching Home Services Section) */}
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                <div className="absolute -top-24 -left-24 w-[500px] h-[360px] rounded-full bg-gradient-to-br from-blue-300/35 via-sky-200/25 to-purple-200/25 dark:from-blue-600/15 dark:via-sky-500/10 dark:to-purple-600/10 blur-3xl" />
+                <div className="absolute -top-20 -right-24 w-[500px] h-[360px] rounded-full bg-gradient-to-bl from-rose-200/35 via-amber-200/25 to-orange-200/20 dark:from-rose-600/10 dark:via-amber-500/10 dark:to-orange-500/10 blur-3xl" />
+                <div className="absolute bottom-10 left-1/3 w-[520px] h-[280px] rounded-full bg-gradient-to-r from-sky-200/20 via-indigo-200/15 to-amber-200/20 dark:from-sky-500/10 dark:via-indigo-500/10 dark:to-amber-500/10 blur-3xl" />
+                <svg
+                    viewBox="0 0 1440 220"
+                    fill="none"
+                    preserveAspectRatio="none"
+                    className="absolute top-0 left-0 w-full h-44 md:h-56 opacity-55 dark:opacity-20"
+                    aria-hidden="true"
+                >
+                    <defs>
+                        <linearGradient id="dcc-all-svc-wave" x1="0" y1="0" x2="1440" y2="120" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stopColor="#93c5fd" stopOpacity="0.45" />
+                            <stop offset="35%" stopColor="#c4b5fd" stopOpacity="0.25" />
+                            <stop offset="68%" stopColor="#fdba74" stopOpacity="0.3" />
+                            <stop offset="100%" stopColor="#fda4af" stopOpacity="0.45" />
+                        </linearGradient>
+                    </defs>
+                    <path
+                        d="M-40 60 C240 160, 460 -20, 760 80 C1040 175, 1240 15, 1480 90 L1480 0 L-40 0 Z"
+                        fill="url(#dcc-all-svc-wave)"
+                    />
+                </svg>
+            </div>
+
+            <div className="relative z-10 max-w-[1440px] mx-auto">
+                {/* Brand-Themed Header Matching Home "Our Services" */}
+                <div className="text-center mb-8 md:mb-10">
+                    <div className="inline-flex items-center justify-center gap-3 sm:gap-4">
+                        <span className="w-8 sm:w-12 h-[1.5px] bg-gradient-to-r from-transparent to-amber-400 rounded-full" />
+                        <div className="inline-flex items-center gap-2">
+                            <Layers className="w-5 h-5 sm:w-6 sm:h-6 text-[#1d64f2] dark:text-sky-400" />
+                            <h2 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-[#031338] dark:text-white leading-none">
+                                All <span className="text-[#1d64f2] dark:text-sky-400">Services</span>
+                            </h2>
+                        </div>
+                        <span className="w-8 sm:w-12 h-[1.5px] bg-gradient-to-l from-transparent to-amber-400 rounded-full" />
                     </div>
-                    <h2 className="text-2xl md:text-4xl font-black text-slate-900 dark:text-white mb-1.5 tracking-tighter">All Services</h2>
-                    <p className="text-slate-500 dark:text-slate-400 font-bold text-sm md:text-base leading-relaxed max-w-2xl">Browse our complete catalog of government and digital services.</p>
+                    <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mt-2 max-w-2xl mx-auto">
+                        Browse our complete catalog of Government, Academic &amp; Digital Services Online.
+                    </p>
                 </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 md:gap-6">
