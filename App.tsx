@@ -5,7 +5,9 @@ import { MobileNav } from './components/MobileNav';
 import { Chatbot } from './components/Chatbot';
 import { Home } from './src/pages/Home';
 import { AllServices } from './src/pages/AllServices';
+import { AllOtherServices } from './src/pages/AllOtherServices';
 import { ApplyService } from './src/pages/ApplyService';
+import { OrderOtherService } from './src/pages/OrderOtherService';
 import { TrackApplication } from './src/pages/TrackApplication';
 import { AboutUs } from './components/AboutUs';
 import { ThemeColor, AboutContent, Enquiry, EnquiryStatus } from './types';
@@ -161,7 +163,9 @@ const App: React.FC = () => {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/services" element={<AllServices />} />
+          <Route path="/other-services" element={<AllOtherServices />} />
           <Route path="/apply/:id" element={<ApplyService />} />
+          <Route path="/other-services/order/:id" element={<OrderOtherService />} />
           <Route path="/track" element={<TrackApplication />} />
           <Route path="/about" element={<AboutUs content={aboutContent} onSendEnquiry={handleSendEnquiry} />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />

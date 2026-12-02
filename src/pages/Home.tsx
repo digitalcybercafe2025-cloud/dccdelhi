@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Hero } from '../../components/Hero';
 import { ServiceCard, ServiceCardHoverEffect } from '../../components/ServiceCard';
+import { OtherServicesSection } from '../../components/OtherServicesSection';
 import { TestimonialSection, TestimonialDisplaySettings, TestimonialSummaryStats } from '../../components/TestimonialSection';
 import { ChevronRight, Layers } from 'lucide-react';
 import { Service, Message, Testimonial } from '../../types';
@@ -178,6 +179,8 @@ export const Home: React.FC = () => {
                     </div>
                 </section>
             </div>
+
+            <OtherServicesSection />
 
             <TestimonialSection
                 testimonials={testimonials}

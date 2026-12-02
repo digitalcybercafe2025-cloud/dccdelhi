@@ -68,6 +68,7 @@ app.use('/api/admin', require('./routes/adminRoutes'));
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/inquiries', require('./routes/inquiryRoutes'));
 app.use('/api/services', require('./routes/serviceRoutes'));
+app.use('/api/other-services', require('./routes/otherServiceRoutes'));
 app.use('/api/testimonials', require('./routes/testimonialRoutes'));
 app.use('/api/feedback', require('./routes/feedbackRoutes'));
 app.use('/api/stats', require('./routes/statsRoutes'));

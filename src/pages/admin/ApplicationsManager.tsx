@@ -2,7 +2,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api, { getMediaUrl } from '../../api/axios';
 import { SERVICES } from '../../../constants';
-import { Download, Eye, X, Trash2, AlertTriangle, Check, Loader2, Search, LayoutGrid, List, Settings, Plus, RefreshCw, FileText, Calendar } from 'lucide-react';
+import { Download, Eye, X, Trash2, AlertTriangle, Check, Loader2, Search, LayoutGrid, List, Settings, Plus, RefreshCw, FileText, Calendar, Package } from 'lucide-react';
+import { OtherServiceOrdersTab } from './OtherServiceOrdersTab';
 
 // ── Status badge tokens matching Dashboard ────────────────────────────────────
 const STATUS_STYLES: Record<string, string> = {
@@ -32,6 +33,7 @@ const getCleanDocName = (doc: any, index: number) => {
 };
 
 const ApplicationsManager: React.FC = () => {
+    const [activeAppTab, setActiveAppTab] = useState<'service_apps' | 'other_orders'>('service_apps');
     const [searchParams] = useSearchParams();
     const [applications, setApplications] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
@@ -400,6 +402,37 @@ const ApplicationsManager: React.FC = () => {
 
     return (
         <div className="space-y-4 animate-in fade-in duration-300">
+            {/* Compact Sub-Tab Switcher: Service Applications vs Other Service Orders */}
+            <div className="inline-flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-100 shadow-sm">
+                <button
+                    type="button"
+                    onClick={() => setActiveAppTab('service_apps')}
+                    className={`px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                        activeAppTab === 'service_apps'
+                            ? 'bg-blue-600 text-white shadow-sm'
+                            : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+                    }`}
+                >
+                    Service Applications
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setActiveAppTab('other_orders')}
+                    className={`px-4 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${
+                        activeAppTab === 'other_orders'
+                            ? 'bg-gradient-to-r from-blue-600 to-pink-500 text-white shadow-sm'
+                            : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+                    }`}
+                >
+                    <Package size={14} />
+                    <span>Other Service Orders</span>
+                </button>
+            </div>
+
+            {activeAppTab === 'other_orders' ? (
+                <OtherServiceOrdersTab />
+            ) : (
+                <>
             {/* ── Top Toolbar (Matching exact reference screenshot layout) ── */}
             <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between bg-white p-4 sm:p-5 rounded-3xl border border-slate-100 shadow-sm transition-all duration-300">
                 {/* Left: Search input with Search Icon on the right side */}
@@ -1363,6 +1396,8 @@ const ApplicationsManager: React.FC = () => {
                         </form>
                     </div>
                 </div>
+            )}
+                </>
             )}
         </div>
     );

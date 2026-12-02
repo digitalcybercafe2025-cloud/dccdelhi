@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Trash2, Plus, Search, LayoutGrid, List, Settings, X, Download } from 'lucide-react';
+import { Trash2, Plus, Search, LayoutGrid, List, Settings, X, Download, Layers } from 'lucide-react';
 import api, { getMediaUrl } from '../../api/axios';
+import { OtherServicesAdminTab } from './OtherServicesAdminTab';
 import {
     MASTER_DOCUMENT_LIST,
     GENERAL_SUBTYPE_PRESETS,
@@ -35,6 +36,7 @@ const EMPTY = {
 };
 
 const ServicesManager: React.FC = () => {
+    const [activeSectionTab, setActiveSectionTab] = useState<'main' | 'other'>('main');
     const [services, setServices] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
@@ -372,6 +374,37 @@ const ServicesManager: React.FC = () => {
 
     return (
         <div className="space-y-4 animate-in fade-in duration-300">
+            {/* Compact Sub-Tab Switcher: Main Services vs Other Services (Design & Print) */}
+            <div className="inline-flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-100 shadow-sm">
+                <button
+                    type="button"
+                    onClick={() => setActiveSectionTab('main')}
+                    className={`px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                        activeSectionTab === 'main'
+                            ? 'bg-blue-600 text-white shadow-sm'
+                            : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+                    }`}
+                >
+                    Main Services
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setActiveSectionTab('other')}
+                    className={`px-4 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${
+                        activeSectionTab === 'other'
+                            ? 'bg-gradient-to-r from-blue-600 to-pink-500 text-white shadow-sm'
+                            : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+                    }`}
+                >
+                    <Layers size={14} />
+                    <span>Other Services (Design &amp; Print)</span>
+                </button>
+            </div>
+
+            {activeSectionTab === 'other' ? (
+                <OtherServicesAdminTab />
+            ) : (
+                <>
             {/* ── Header bar (Matching exact reference screenshot layout) ── */}
             <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between bg-white p-4 sm:p-5 rounded-3xl border border-slate-100 shadow-sm transition-all duration-300">
                 {/* Left: Search input with Search Icon on right side */}
@@ -1073,6 +1106,8 @@ const ServicesManager: React.FC = () => {
                         </button>
                     </div>
                 </div>
+            )}
+                </>
             )}
         </div>
     );

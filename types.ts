@@ -137,3 +137,85 @@ export interface AboutContent {
   expertise?: string[];
   isVisible: boolean;
 }
+
+export type OtherServiceColor =
+  | 'blue'
+  | 'pink'
+  | 'green'
+  | 'orange'
+  | 'purple'
+  | 'amber'
+  | 'rose'
+  | 'sky';
+
+export interface OtherServiceOptionGroup {
+  key: string;
+  label: string;
+  choices: string[];
+  required?: boolean;
+}
+
+export interface OtherServiceOrderFormConfig {
+  allowQuantity?: boolean;
+  quantityOptions?: number[];
+  allowHomeDelivery?: boolean;
+  requireFileUpload?: boolean;
+  allowFileUpload?: boolean;
+  uploadLabel?: string;
+  customHeadingPlaceholder?: string;
+  optionGroups?: OtherServiceOptionGroup[];
+}
+
+export interface OtherService {
+  _id?: string;
+  id?: string;
+  title: string;
+  description: string;
+  categoryTag: string;
+  color: OtherServiceColor;
+  startingPrice: number;
+  image: string;
+  priority: number;
+  active: boolean;
+  estimatedDays: string;
+  orderFormConfig?: OtherServiceOrderFormConfig;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface OtherServiceOrder {
+  _id: string;
+  trackingId: string;
+  otherServiceId: string | OtherService;
+  serviceTitle: string;
+  categoryTag: string;
+  customerName: string;
+  mobile: string;
+  email?: string;
+  deliveryType: 'pickup' | 'home_delivery';
+  address?: string;
+  quantity: number;
+  printTitle?: string;
+  selectedOptions?: Record<string, string>;
+  instructions?: string;
+  uploadedFiles?: {
+    name: string;
+    url: string;
+    mimetype?: string;
+    size?: number;
+  }[];
+  amount: number;
+  paymentDetails: {
+    amount: number;
+    method: 'upi' | 'cash';
+    utrNumber?: string;
+    paymentStatus: 'PENDING_VERIFICATION' | 'PAYMENT_PENDING' | 'PAID' | 'REJECTED';
+    rejectionReason?: string;
+  };
+  status: 'received' | 'designing' | 'printing' | 'ready' | 'completed' | 'rejected';
+  adminNote?: string;
+  rejectionReason?: string;
+  finalProofUrl?: string;
+  createdAt: string;
+  updatedAt: string;
+}

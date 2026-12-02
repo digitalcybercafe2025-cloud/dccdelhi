@@ -1,4 +1,5 @@
 const Application = require('../models/Application');
+const OtherServiceOrder = require('../models/OtherServiceOrder');
 const { v4: uuidv4 } = require('uuid');
 const path = require('path');
 const fs = require('fs');
@@ -184,14 +185,46 @@ const createApplication = async (req, res) => {
 // @access  Public
 const trackApplication = async (req, res) => {
     try {
-        const application = await Application.findOne({ trackingId: req.params.id })
+        const cleanId = String(req.params.id || '').trim();
+        const application = await Application.findOne({ trackingId: cleanId })
             .select('-serviceSpecificFields -__v');
 
         if (application) {
-            res.json({ success: true, data: application });
-        } else {
-            res.status(404).json({ success: false, message: 'Application not found. Check your Tracking ID.' });
+            return res.json({ success: true, data: application });
         }
+
+        // Also support tracking Other Service Orders (ORD-YYYY-XXXXXX)
+        const order = await OtherServiceOrder.findOne({ trackingId: cleanId }).select('-__v');
+        if (order) {
+            const statusMap = {
+                received: 'received',
+                designing: 'review',
+                printing: 'verifying',
+                ready: 'verifying',
+                completed: 'completed',
+                rejected: 'rejected'
+            };
+            return res.json({
+                success: true,
+                data: {
+                    trackingId: order.trackingId,
+                    serviceName: `${order.serviceTitle} (${order.categoryTag})`,
+                    status: statusMap[order.status] || 'received',
+                    rawOrderStatus: order.status,
+                    certificateUrl: order.finalProofUrl || '',
+                    rejectionReason: order.rejectionReason || '',
+                    updatedAt: order.updatedAt,
+                    createdAt: order.createdAt,
+                    userDetails: {
+                        fullName: order.customerName,
+                        mobile: order.mobile
+                    },
+                    paymentDetails: order.paymentDetails
+                }
+            });
+        }
+
+        return res.status(404).json({ success: false, message: 'Application not found. Check your Tracking ID.' });
     } catch (error) {
         res.status(500).json({ success: false, message: 'Server Error' });
     }
@@ -442,25 +475,45 @@ const getReceipt = async (req, res) => {
 // @route   GET /api/applications/:id/certificate/download
 const downloadCertificate = async (req, res) => {
     try {
+        const cleanId = String(req.params.id || '').trim();
+        const isObjectId = /^[0-9a-fA-F]{24}$/.test(cleanId);
+
         const application = await Application.findOne({
             $or: [
-                { _id: req.params.id.match(/^[0-9a-fA-F]{24}$/) ? req.params.id : null },
-                { trackingId: req.params.id }
+                { _id: isObjectId ? cleanId : null },
+                { trackingId: cleanId }
             ]
         });
 
-        if (!application || !application.certificateUrl) {
+        let targetUrl = application?.certificateUrl || '';
+        let targetTrackingId = application?.trackingId || cleanId;
+
+        if (!application) {
+            const order = await OtherServiceOrder.findOne({
+                $or: [
+                    { _id: isObjectId ? cleanId : null },
+                    { trackingId: cleanId }
+                ]
+            });
+            if (order && order.finalProofUrl) {
+                targetUrl = order.finalProofUrl;
+                targetTrackingId = order.trackingId;
+            }
+        }
+
+        if (!targetUrl) {
             return res.status(404).json({ success: false, message: 'Certificate not found' });
         }
 
-        const filePath = path.resolve(path.join(__dirname, '..', application.certificateUrl));
+        const safeRelUrl = targetUrl.replace(/^\/+/, '');
+        const filePath = path.resolve(path.join(__dirname, '..', safeRelUrl));
 
         if (!fs.existsSync(filePath)) {
             return res.status(404).json({ success: false, message: 'File not found on server' });
         }
 
         const ext = path.extname(filePath);
-        res.setHeader('Content-Disposition', `attachment; filename=Certificate-${application.trackingId}${ext}`);
+        res.setHeader('Content-Disposition', `attachment; filename=Certificate-${targetTrackingId}${ext}`);
         res.sendFile(filePath);
     } catch (error) {
         console.error('Download Certificate Error:', error);
