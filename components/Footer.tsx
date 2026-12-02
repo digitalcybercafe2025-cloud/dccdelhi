@@ -566,24 +566,30 @@ export const Footer: React.FC<FooterProps> = ({ onSecretAdminAuth, themeColor = 
                             <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 sm:gap-4">
                                 {/* CONNECT COLUMN */}
                                 <div className="sm:col-span-5 space-y-3">
-                                    <h4 className="text-[10px] font-black text-slate-900 dark:text-white uppercase tracking-widest flex items-center gap-1.5">
-                                        <Users className="w-3.5 h-3.5 text-slate-700 dark:text-slate-300 shrink-0" />
-                                        <span>Connect</span>
-                                    </h4>
+                                    <div>
+                                        <h4 className="text-[10px] font-black text-slate-900 dark:text-white uppercase tracking-widest flex items-center gap-1.5">
+                                            <Users className="w-3.5 h-3.5 text-slate-700 dark:text-slate-300 shrink-0" />
+                                            <span>Connect</span>
+                                        </h4>
+                                        <div className="w-10 h-[2px] rounded-full bg-gradient-to-r from-blue-500 via-purple-500 to-rose-400 mt-1" />
+                                    </div>
                                     <ul className="space-y-2 text-xs font-bold">
                                         <li>
                                             <a
                                                 href={`${whatsappBase}?text=${encodeURIComponent('Hello Digital Cyber Cafe, I need assistance with online documentation and services.')}`}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="flex items-center gap-2.5 text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors group"
+                                                className="flex items-center justify-between sm:justify-start gap-2.5 px-3 py-2 sm:p-0 rounded-full sm:rounded-none bg-white/95 sm:bg-transparent dark:bg-slate-900/80 sm:dark:bg-transparent border border-slate-200/80 sm:border-0 dark:border-white/10 shadow-2xs sm:shadow-none text-slate-700 sm:text-slate-600 dark:text-slate-300 sm:dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-all group"
                                             >
-                                                <span className="w-6 h-6 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                                                    <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
-                                                        <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.312.045-.694.044-2.128-.549-1.833-.759-3.003-2.614-3.094-2.736-.091-.122-.741-.986-.741-1.88 0-.895.469-1.336.637-1.517.168-.182.368-.228.491-.228.123 0 .245.002.353.007.113.005.263-.042.412.316.153.367.522 1.272.568 1.364.046.092.077.2.015.323-.061.123-.092.2-.184.307-.092.107-.193.24-.276.323-.092.092-.187.192-.08.376.107.184.478.788 1.025 1.274.704.628 1.297.821 1.481.913.184.092.292.077.4-.046.107-.123.461-.537.584-.721.123-.184.246-.153.414-.092.169.061 1.074.507 1.258.599.184.092.307.138.353.215.046.077.046.445-.098.85z" />
-                                                    </svg>
+                                                <span className="flex items-center gap-2.5">
+                                                    <span className="w-6 h-6 rounded-full sm:rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                                                        <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
+                                                            <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.312.045-.694.044-2.128-.549-1.833-.759-3.003-2.614-3.094-2.736-.091-.122-.741-.986-.741-1.88 0-.895.469-1.336.637-1.517.168-.182.368-.228.491-.228.123 0 .245.002.353.007.113.005.263-.042.412.316.153.367.522 1.272.568 1.364.046.092.077.2.015.323-.061.123-.092.2-.184.307-.092.107-.193.24-.276.323-.092.092-.187.192-.08.376.107.184.478.788 1.025 1.274.704.628 1.297.821 1.481.913.184.092.292.077.4-.046.107-.123.461-.537.584-.721.123-.184.246-.153.414-.092.169.061 1.074.507 1.258.599.184.092.307.138.353.215.046.077.046.445-.098.85z" />
+                                                        </svg>
+                                                    </span>
+                                                    <span>WhatsApp Support</span>
                                                 </span>
-                                                <span>WhatsApp Support</span>
+                                                <ChevronRight className="w-3.5 h-3.5 text-slate-400 sm:hidden" />
                                             </a>
                                         </li>
                                         <li>
@@ -591,23 +597,29 @@ export const Footer: React.FC<FooterProps> = ({ onSecretAdminAuth, themeColor = 
                                                 href={settings.googleMapsUrl || 'https://maps.google.com/?q=Digital+Cyber+Cafe+Mangolpuri+Delhi'}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="flex items-center gap-2.5 text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors group"
+                                                className="flex items-center justify-between sm:justify-start gap-2.5 px-3 py-2 sm:p-0 rounded-full sm:rounded-none bg-white/95 sm:bg-transparent dark:bg-slate-900/80 sm:dark:bg-transparent border border-slate-200/80 sm:border-0 dark:border-white/10 shadow-2xs sm:shadow-none text-slate-700 sm:text-slate-600 dark:text-slate-300 sm:dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-all group"
                                             >
-                                                <span className="w-6 h-6 rounded-lg bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                                                    <MapPin className="w-3.5 h-3.5" />
+                                                <span className="flex items-center gap-2.5">
+                                                    <span className="w-6 h-6 rounded-full sm:rounded-lg bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                                                        <MapPin className="w-3.5 h-3.5" />
+                                                    </span>
+                                                    <span>Find Our Hub</span>
                                                 </span>
-                                                <span>Find Our Hub</span>
+                                                <ChevronRight className="w-3.5 h-3.5 text-slate-400 sm:hidden" />
                                             </a>
                                         </li>
                                         <li>
                                             <a
                                                 href={`tel:+91${(settings.contactNumber || '8445221632').replace(/[^0-9]/g, '')}`}
-                                                className="flex items-center gap-2.5 text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors group"
+                                                className="flex items-center justify-between sm:justify-start gap-2.5 px-3 py-2 sm:p-0 rounded-full sm:rounded-none bg-white/95 sm:bg-transparent dark:bg-slate-900/80 sm:dark:bg-transparent border border-slate-200/80 sm:border-0 dark:border-white/10 shadow-2xs sm:shadow-none text-slate-700 sm:text-slate-600 dark:text-slate-300 sm:dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all group"
                                             >
-                                                <span className="w-6 h-6 rounded-lg bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                                                    <PhoneCall className="w-3.5 h-3.5" />
+                                                <span className="flex items-center gap-2.5">
+                                                    <span className="w-6 h-6 rounded-full sm:rounded-lg bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                                                        <PhoneCall className="w-3.5 h-3.5" />
+                                                    </span>
+                                                    <span>Call Us</span>
                                                 </span>
-                                                <span>Call Us</span>
+                                                <ChevronRight className="w-3.5 h-3.5 text-slate-400 sm:hidden" />
                                             </a>
                                         </li>
                                     </ul>
@@ -616,11 +628,14 @@ export const Footer: React.FC<FooterProps> = ({ onSecretAdminAuth, themeColor = 
                                 {/* FOLLOW US COLUMN */}
                                 <div className="sm:col-span-7 space-y-3">
                                     <div>
-                                        <h4 className="text-[10px] font-black text-slate-900 dark:text-white uppercase tracking-widest mb-2.5 flex items-center gap-1.5">
-                                            <Megaphone className="w-3.5 h-3.5 text-slate-700 dark:text-slate-300 shrink-0" />
-                                            <span>Follow Us</span>
-                                        </h4>
-                                        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                                        <div className="mb-2.5">
+                                            <h4 className="text-[10px] font-black text-slate-900 dark:text-white uppercase tracking-widest flex items-center gap-1.5">
+                                                <Megaphone className="w-3.5 h-3.5 text-slate-700 dark:text-slate-300 shrink-0" />
+                                                <span>Follow Us</span>
+                                            </h4>
+                                            <div className="w-10 h-[2px] rounded-full bg-gradient-to-r from-rose-500 via-amber-400 to-blue-500 mt-1" />
+                                        </div>
+                                        <div className="flex items-center gap-2.5 sm:gap-2 flex-nowrap">
                                             {/* Instagram */}
                                             <a
                                                 href={settings.instagramUrl || 'https://instagram.com/'}
@@ -690,67 +705,69 @@ export const Footer: React.FC<FooterProps> = ({ onSecretAdminAuth, themeColor = 
                                 </div>
                             </div>
 
-                            {/* Live Website Trust Stats Pill (Compact & Full Labels Visible) */}
+                            {/* Live Website Trust Stats Pill (Always Single-Row Compact App Layout) */}
                             {(!liveTrustStats || liveTrustStats.enabled) && (
-                                <div className="rounded-2xl bg-white dark:bg-slate-900/95 border border-slate-200/80 dark:border-white/10 shadow-[0_6px_22px_rgba(15,23,42,0.05)] px-3 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-2">
-                                    {(liveTrustStats?.display?.happyCustomersVisible ?? true) && (
-                                        <div className="flex items-center gap-2 shrink-0">
-                                            <div className="relative w-7 h-7 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                                                <Users className="w-3.5 h-3.5" />
-                                                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900 animate-pulse" />
+                                <div className="rounded-2xl p-[1px] bg-gradient-to-r from-emerald-300/60 via-amber-300/50 to-sky-300/60 dark:from-emerald-500/25 dark:via-amber-500/20 dark:to-sky-500/25 shadow-[0_6px_22px_rgba(15,23,42,0.05)]">
+                                    <div className="rounded-[15px] bg-white/95 dark:bg-slate-900/95 px-2 sm:px-3 py-2 flex items-center justify-between gap-1 sm:gap-2">
+                                        {(liveTrustStats?.display?.happyCustomersVisible ?? true) && (
+                                            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                                                <div className="relative w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                                                    <Users className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                                                    <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-500 ring-1 sm:ring-2 ring-white dark:ring-slate-900 animate-pulse" />
+                                                </div>
+                                                <div className="leading-tight min-w-0">
+                                                    <p className="text-[11px] sm:text-xs font-black text-emerald-700 dark:text-emerald-400 tabular-nums whitespace-nowrap">
+                                                        {(liveTrustStats?.display?.happyCustomers ?? 0).toLocaleString('en-IN')}+
+                                                    </p>
+                                                    <p className="text-[8px] sm:text-[9.5px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                                                        Happy Customers
+                                                    </p>
+                                                </div>
                                             </div>
-                                            <div className="leading-tight">
-                                                <p className="text-xs font-black text-emerald-700 dark:text-emerald-400 tabular-nums whitespace-nowrap">
-                                                    {(liveTrustStats?.display?.happyCustomers ?? 0).toLocaleString('en-IN')}+
-                                                </p>
-                                                <p className="text-[9.5px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                                                    Happy Customers
-                                                </p>
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {(liveTrustStats?.display?.happyCustomersVisible ?? true) &&
-                                        (liveTrustStats?.display?.avgRatingVisible ?? true) && (
-                                            <div className="hidden sm:block w-[1px] h-6 bg-slate-200 dark:bg-white/10 shrink-0" />
                                         )}
 
-                                    {(liveTrustStats?.display?.avgRatingVisible ?? true) && (
-                                        <div className="flex items-center gap-2 shrink-0">
-                                            <div className="w-7 h-7 rounded-full bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                                                <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
-                                            </div>
-                                            <div className="leading-tight">
-                                                <p className="text-xs font-black text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
-                                                    {(liveTrustStats?.display?.avgRating ?? 5.0).toFixed(1)}/5
-                                                </p>
-                                                <p className="text-[9.5px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                                                    Average Rating
-                                                </p>
-                                            </div>
-                                        </div>
-                                    )}
+                                        {(liveTrustStats?.display?.happyCustomersVisible ?? true) &&
+                                            (liveTrustStats?.display?.avgRatingVisible ?? true) && (
+                                                <div className="w-[1px] h-6 bg-slate-200 dark:bg-white/10 shrink-0" />
+                                            )}
 
-                                    {(liveTrustStats?.display?.avgRatingVisible ?? true) &&
-                                        (liveTrustStats?.display?.liveCountVisible ?? true) && (
-                                            <div className="hidden sm:block w-[1px] h-6 bg-slate-200 dark:bg-white/10 shrink-0" />
+                                        {(liveTrustStats?.display?.avgRatingVisible ?? true) && (
+                                            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                                                <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                                                    <Star className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-amber-500 text-amber-500" />
+                                                </div>
+                                                <div className="leading-tight min-w-0">
+                                                    <p className="text-[11px] sm:text-xs font-black text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
+                                                        {(liveTrustStats?.display?.avgRating ?? 5.0).toFixed(1)}/5
+                                                    </p>
+                                                    <p className="text-[8px] sm:text-[9.5px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                                                        Average Rating
+                                                    </p>
+                                                </div>
+                                            </div>
                                         )}
 
-                                    {(liveTrustStats?.display?.liveCountVisible ?? true) && (
-                                        <div className="flex items-center gap-2 shrink-0">
-                                            <div className="w-7 h-7 rounded-full bg-emerald-50/80 dark:bg-emerald-500/10 text-emerald-500 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                                                <Zap className="w-3.5 h-3.5 fill-emerald-500/20" />
+                                        {(liveTrustStats?.display?.avgRatingVisible ?? true) &&
+                                            (liveTrustStats?.display?.liveCountVisible ?? true) && (
+                                                <div className="w-[1px] h-6 bg-slate-200 dark:bg-white/10 shrink-0" />
+                                            )}
+
+                                        {(liveTrustStats?.display?.liveCountVisible ?? true) && (
+                                            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                                                <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-emerald-50/80 dark:bg-emerald-500/10 text-emerald-500 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                                                    <Zap className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-emerald-500/20" />
+                                                </div>
+                                                <div className="leading-tight min-w-0">
+                                                    <p className="text-[11px] sm:text-xs font-black text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
+                                                        {(liveTrustStats?.display?.liveCount ?? 1).toLocaleString('en-IN')}
+                                                    </p>
+                                                    <p className="text-[8px] sm:text-[9.5px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                                                        Live on Website
+                                                    </p>
+                                                </div>
                                             </div>
-                                            <div className="leading-tight">
-                                                <p className="text-xs font-black text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
-                                                    {(liveTrustStats?.display?.liveCount ?? 1).toLocaleString('en-IN')}
-                                                </p>
-                                                <p className="text-[9.5px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                                                    Live on Website
-                                                </p>
-                                            </div>
-                                        </div>
-                                    )}
+                                        )}
+                                    </div>
                                 </div>
                             )}
                         </div>
@@ -821,40 +838,45 @@ export const Footer: React.FC<FooterProps> = ({ onSecretAdminAuth, themeColor = 
 
                     {/* ── 4. BOTTOM FOOTER BAR ── */}
                     <div className="pt-5 border-t border-slate-200 dark:border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
-                        {/* Copyright */}
-                        <div className="text-slate-500 dark:text-slate-400 font-bold text-[11px] tracking-tight flex items-center justify-center sm:justify-start gap-1">
-                            <span
-                                className="copyright-glow cursor-default select-none"
-                                title="Digital Cyber Cafe"
-                                onMouseDown={() => {
-                                    if (onSecretAdminAuth) {
-                                        longPressTimer.current = window.setTimeout(onSecretAdminAuth, 3000);
-                                    }
-                                }}
-                                onMouseUp={() => {
-                                    if (longPressTimer.current) {
-                                        clearTimeout(longPressTimer.current);
-                                        longPressTimer.current = null;
-                                    }
-                                }}
-                            >
-                                ©
-                            </span>
-                            <span>{new Date().getFullYear()} Digital Cyber Cafe Mangolpuri</span>
-                            <span className="mx-1">•</span>
-                            <span>
-                                Powered by{' '}
+                        {/* Copyright & Powered By */}
+                        <div className="text-slate-500 dark:text-slate-400 font-bold text-[10.5px] sm:text-[11px] tracking-tight flex flex-wrap items-center justify-center sm:justify-start gap-x-2 gap-y-1">
+                            <span className="inline-flex items-center gap-1">
                                 <span
-                                    className="font-black tracking-wide transition-colors duration-300"
-                                    style={{ color: 'var(--brand-primary)' }}
+                                    className="copyright-glow cursor-default select-none"
+                                    title="Digital Cyber Cafe"
+                                    onMouseDown={() => {
+                                        if (onSecretAdminAuth) {
+                                            longPressTimer.current = window.setTimeout(onSecretAdminAuth, 3000);
+                                        }
+                                    }}
+                                    onMouseUp={() => {
+                                        if (longPressTimer.current) {
+                                            clearTimeout(longPressTimer.current);
+                                            longPressTimer.current = null;
+                                        }
+                                    }}
                                 >
-                                    Digital Cyber Zone
+                                    ©
+                                </span>
+                                <span>{new Date().getFullYear()} Digital Cyber Cafe Mangolpuri</span>
+                            </span>
+                            <span className="text-slate-300 dark:text-slate-700">|</span>
+                            <span className="inline-flex items-center gap-1.5">
+                                <Layers className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300 shrink-0" />
+                                <span>
+                                    Powered by{' '}
+                                    <span
+                                        className="font-black tracking-wide transition-colors duration-300"
+                                        style={{ color: 'var(--brand-primary)' }}
+                                    >
+                                        Digital Cyber Zone
+                                    </span>
                                 </span>
                             </span>
                         </div>
 
-                        {/* Legal Links */}
-                        <div className="flex items-center justify-center gap-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                        {/* Legal Links (kept clear of mobile floating FAB) */}
+                        <div className="flex items-center justify-center gap-2.5 sm:gap-3 text-[10.5px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 pr-12 sm:pr-0">
                             <button
                                 onClick={() => { navigate('/privacy-policy'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
                                 className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"

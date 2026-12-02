@@ -122,78 +122,62 @@ export const Home: React.FC = () => {
 
     return (
         <div className="animate-in fade-in duration-1000">
-            <Hero messages={messages} slides={slides} />
-            <section className="relative overflow-hidden py-10 md:py-14 px-4 sm:px-6 lg:px-8">
-                {/* Ambient Pastel Wavy Gradient Background (Matching Screenshot) */}
+            {/* Unified Continuous Gradient Canvas wrapping Hero + Our Services (Zero Hard Seam) */}
+            <div className="relative overflow-hidden">
                 <div className="pointer-events-none absolute inset-0 overflow-hidden">
-                    <div className="absolute -top-24 -left-24 w-[480px] h-[340px] rounded-full bg-gradient-to-br from-blue-300/35 via-sky-200/25 to-purple-200/25 dark:from-blue-600/15 dark:via-sky-500/10 dark:to-purple-600/10 blur-3xl" />
-                    <div className="absolute -top-20 -right-24 w-[480px] h-[340px] rounded-full bg-gradient-to-bl from-rose-200/35 via-amber-200/25 to-orange-200/20 dark:from-rose-600/10 dark:via-amber-500/10 dark:to-orange-500/10 blur-3xl" />
-                    <div className="absolute -bottom-24 left-1/4 w-[520px] h-[260px] rounded-full bg-gradient-to-r from-sky-200/20 via-indigo-200/15 to-amber-200/20 dark:from-sky-500/10 dark:via-indigo-500/10 dark:to-amber-500/10 blur-3xl" />
-                    <svg
-                        viewBox="0 0 1440 220"
-                        fill="none"
-                        preserveAspectRatio="none"
-                        className="absolute top-0 left-0 w-full h-40 md:h-52 opacity-55 dark:opacity-20"
-                        aria-hidden="true"
-                    >
-                        <defs>
-                            <linearGradient id="dcc-svc-wave-1" x1="0" y1="0" x2="1440" y2="120" gradientUnits="userSpaceOnUse">
-                                <stop offset="0%" stopColor="#93c5fd" stopOpacity="0.45" />
-                                <stop offset="35%" stopColor="#c4b5fd" stopOpacity="0.25" />
-                                <stop offset="68%" stopColor="#fdba74" stopOpacity="0.3" />
-                                <stop offset="100%" stopColor="#fda4af" stopOpacity="0.45" />
-                            </linearGradient>
-                        </defs>
-                        <path
-                            d="M-40 60 C240 160, 460 -20, 760 80 C1040 175, 1240 15, 1480 90 L1480 0 L-40 0 Z"
-                            fill="url(#dcc-svc-wave-1)"
-                        />
-                    </svg>
+                    <div className="absolute -top-20 -left-24 w-[520px] h-[380px] rounded-full bg-gradient-to-br from-blue-300/30 via-sky-200/20 to-purple-200/25 dark:from-blue-600/15 dark:via-sky-500/10 dark:to-purple-600/10 blur-3xl" />
+                    <div className="absolute top-12 -right-24 w-[520px] h-[380px] rounded-full bg-gradient-to-bl from-rose-200/25 via-amber-200/20 to-emerald-200/20 dark:from-rose-600/10 dark:via-amber-500/10 dark:to-emerald-500/10 blur-3xl" />
+                    <div className="absolute top-[42%] left-1/3 w-[560px] h-[320px] rounded-full bg-gradient-to-r from-sky-200/25 via-purple-200/15 to-amber-200/25 dark:from-sky-500/10 dark:via-purple-500/10 dark:to-amber-500/10 blur-3xl" />
+                    <div className="absolute -bottom-24 left-1/4 w-[540px] h-[280px] rounded-full bg-gradient-to-r from-blue-200/20 via-indigo-200/15 to-amber-200/20 dark:from-blue-500/10 dark:via-indigo-500/10 dark:to-amber-500/10 blur-3xl" />
                 </div>
 
-                <div className="relative z-10 max-w-[1440px] mx-auto">
-                    {/* Section Header Matching Screenshot */}
-                    <div className="text-center mb-7 md:mb-10">
-                        <div className="inline-flex items-center justify-center gap-3 sm:gap-4">
-                            <span className="w-8 sm:w-12 h-[1.5px] bg-gradient-to-r from-transparent to-amber-400 rounded-full" />
-                            <div className="inline-flex items-center gap-2">
-                                <Layers className="w-5 h-5 sm:w-6 sm:h-6 text-[#1d64f2] dark:text-sky-400" />
-                                <h2 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-slate-900 dark:text-white leading-none">
-                                    Our <span className="text-[#1d64f2] dark:text-sky-400">Services</span>
-                                </h2>
+                <Hero messages={messages} slides={slides} />
+
+                <section className="relative pb-10 md:pb-14 pt-2 md:pt-4 px-4 sm:px-6 lg:px-8">
+                    <div className="relative z-10 max-w-[1440px] mx-auto">
+                        {/* Section Header Matching Screenshot */}
+                        <div className="text-center mb-7 md:mb-10">
+                            <div className="inline-flex items-center justify-center gap-3 sm:gap-4">
+                                <span className="w-8 sm:w-12 h-[1.5px] bg-gradient-to-r from-transparent to-amber-400 rounded-full" />
+                                <div className="inline-flex items-center gap-2">
+                                    <Layers className="w-5 h-5 sm:w-6 sm:h-6 text-[#1d64f2] dark:text-sky-400" />
+                                    <h2 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-slate-900 dark:text-white leading-none">
+                                        Our <span className="text-[#1d64f2] dark:text-sky-400">Services</span>
+                                    </h2>
+                                </div>
+                                <span className="w-8 sm:w-12 h-[1.5px] bg-gradient-to-l from-transparent to-amber-400 rounded-full" />
                             </div>
-                            <span className="w-8 sm:w-12 h-[1.5px] bg-gradient-to-l from-transparent to-amber-400 rounded-full" />
+                            <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mt-2">
+                                Apply for Various Government &amp; Digital Services Online
+                            </p>
                         </div>
-                        <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mt-2">
-                            Apply for Various Government &amp; Digital Services Online
-                        </p>
-                    </div>
 
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 md:gap-6">
-                        {services.map((service) => (
-                            <ServiceCard
-                                key={service.id || (service as any)._id}
-                                service={service}
-                                hoverEffect={serviceHoverEffect}
-                                onApply={() => navigate(`/apply/${service.id || (service as any)._id}`)}
-                            />
-                        ))}
-                    </div>
+                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 md:gap-6">
+                            {services.map((service) => (
+                                <ServiceCard
+                                    key={service.id || (service as any)._id}
+                                    service={service}
+                                    hoverEffect={serviceHoverEffect}
+                                    onApply={() => navigate(`/apply/${service.id || (service as any)._id}`)}
+                                />
+                            ))}
+                        </div>
 
-                    {/* Gradient-Bordered Show More Services Pill Button */}
-                    <div className="mt-8 md:mt-10 flex justify-center">
-                        <Link
-                            to="/services"
-                            className="inline-flex rounded-full p-[1.5px] bg-gradient-to-r from-blue-500 via-purple-500 to-amber-500 shadow-[0_6px_22px_-6px_rgba(59,130,246,0.28)] hover:shadow-[0_10px_28px_-4px_rgba(59,130,246,0.38)] transition-all duration-300 hover:scale-[1.03] active:scale-95 group"
-                        >
-                            <span className="inline-flex items-center gap-2 px-6 md:px-8 py-2.5 md:py-3 rounded-full bg-white dark:bg-slate-900 font-black text-xs md:text-sm text-slate-800 dark:text-white">
-                                <span>Show More Services</span>
-                                <ChevronRight className="w-4 h-4 text-blue-600 dark:text-sky-400 group-hover:translate-x-0.5 transition-transform" />
-                            </span>
-                        </Link>
+                        {/* Gradient-Bordered Show More Services Pill Button */}
+                        <div className="mt-8 md:mt-10 flex justify-center">
+                            <Link
+                                to="/services"
+                                className="inline-flex rounded-full p-[1.5px] bg-gradient-to-r from-blue-500 via-purple-500 to-amber-500 shadow-[0_6px_22px_-6px_rgba(59,130,246,0.28)] hover:shadow-[0_10px_28px_-4px_rgba(59,130,246,0.38)] transition-all duration-300 hover:scale-[1.03] active:scale-95 group"
+                            >
+                                <span className="inline-flex items-center gap-2 px-6 md:px-8 py-2.5 md:py-3 rounded-full bg-white dark:bg-slate-900 font-black text-xs md:text-sm text-slate-800 dark:text-white">
+                                    <span>Show More Services</span>
+                                    <ChevronRight className="w-4 h-4 text-blue-600 dark:text-sky-400 group-hover:translate-x-0.5 transition-transform" />
+                                </span>
+                            </Link>
+                        </div>
                     </div>
-                </div>
-            </section>
+                </section>
+            </div>
 
             <TestimonialSection
                 testimonials={testimonials}

@@ -435,8 +435,8 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
   }, [displaySlides, activeSlide]);
 
   return (
-    <section className="relative pt-2 md:pt-4 pb-5 md:pb-8 px-3 sm:px-4 md:px-8 max-w-[1500px] mx-auto">
-      <div className="flex flex-col lg:flex-row gap-5 md:gap-6">
+    <section className="relative pt-2 md:pt-4 pb-6 md:pb-10 px-3 sm:px-4 md:px-8 max-w-[1500px] mx-auto">
+      <div className="flex flex-col lg:flex-row gap-5 md:gap-6 relative z-10">
 
         {/* CAROUSEL CONTAINER (LEFT 60%) */}
         <div
