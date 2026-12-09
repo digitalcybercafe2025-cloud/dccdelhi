@@ -10,6 +10,7 @@ const customOptionGroupSchema = new mongoose.Schema({
 const otherServiceSchema = new mongoose.Schema({
     title: { type: String, required: true, trim: true },
     description: { type: String, required: true, trim: true },
+    serviceCategory: { type: String, default: 'professional', trim: true },
     categoryTag: { type: String, default: 'Design', trim: true },
     color: {
         type: String,
@@ -27,6 +28,7 @@ const otherServiceSchema = new mongoose.Schema({
         allowHomeDelivery: { type: Boolean, default: true },
         requireFileUpload: { type: Boolean, default: false },
         allowFileUpload: { type: Boolean, default: true },
+        enableCustomFields: { type: Boolean, default: false },
         uploadLabel: { type: String, default: 'Upload Photo / Logo / Reference Sample (Optional)' },
         customHeadingPlaceholder: { type: String, default: 'Business / Event / Person Name to Print' },
         optionGroups: { type: [customOptionGroupSchema], default: [] }

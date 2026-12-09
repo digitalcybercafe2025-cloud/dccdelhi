@@ -1,8 +1,15 @@
 const OtherService = require('../models/OtherService');
 const OtherServiceOrder = require('../models/OtherServiceOrder');
+const Settings = require('../models/Settings');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+
+const DEFAULT_OTHER_SERVICE_CATEGORIES = [
+    { key: 'basic', name: 'Basic', subtitle: 'Simple & Essential', icon: 'layers', color: 'blue', badge: '' },
+    { key: 'professional', name: 'Professional', subtitle: 'Most Popular Choice', icon: 'crown', color: 'orange', badge: 'Popular' },
+    { key: 'premium', name: 'Premium', subtitle: 'Advanced & Custom', icon: 'star', color: 'amber', badge: '' }
+];
 
 const DEFAULT_OTHER_SERVICES = [
     {
@@ -265,6 +272,7 @@ const createOtherService = async (req, res) => {
         const created = await OtherService.create({
             title: String(body.title || '').trim(),
             description: String(body.description || '').trim(),
+            serviceCategory: String(body.serviceCategory || 'professional').trim(),
             categoryTag: String(body.categoryTag || 'Design').trim(),
             color: body.color || 'blue',
             startingPrice: Number(body.startingPrice) || 0,
@@ -291,6 +299,7 @@ const updateOtherService = async (req, res) => {
         const body = req.body;
         if (body.title !== undefined) item.title = String(body.title).trim();
         if (body.description !== undefined) item.description = String(body.description).trim();
+        if (body.serviceCategory !== undefined) item.serviceCategory = String(body.serviceCategory).trim() || 'professional';
         if (body.categoryTag !== undefined) item.categoryTag = String(body.categoryTag).trim();
         if (body.color !== undefined) item.color = body.color;
         if (body.startingPrice !== undefined) item.startingPrice = Number(body.startingPrice) || 0;
@@ -499,11 +508,68 @@ const downloadOrderFinalProof = async (req, res) => {
     }
 };
 
+// @desc   Get Other Service Categories (public)
+// @route  GET /api/other-services/categories
+const getOtherServiceCategories = async (req, res) => {
+    try {
+        const settings = await Settings.findOne({}).select('otherServiceCategories');
+        const categories = settings && Array.isArray(settings.otherServiceCategories) && settings.otherServiceCategories.length > 0
+            ? settings.otherServiceCategories
+            : DEFAULT_OTHER_SERVICE_CATEGORIES;
+        res.json({ success: true, data: categories });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+};
+
+// @desc   Update Other Service Categories (admin)
+// @route  PUT /api/other-services/admin/categories
+const updateOtherServiceCategories = async (req, res) => {
+    try {
+        const raw = req.body?.categories;
+        if (!Array.isArray(raw) || raw.length === 0) {
+            return res.status(400).json({ success: false, message: 'At least one category is required.' });
+        }
+        const cleaned = raw
+            .map((cat, idx) => {
+                const name = String(cat?.name || '').trim();
+                if (!name) return null;
+                const rawKey = String(cat?.key || name).trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
+                return {
+                    key: rawKey || `cat_${idx + 1}`,
+                    name,
+                    subtitle: String(cat?.subtitle || '').trim(),
+                    icon: String(cat?.icon || 'layers').trim(),
+                    color: String(cat?.color || 'blue').trim(),
+                    badge: String(cat?.badge || '').trim()
+                };
+            })
+            .filter(Boolean);
+
+        if (cleaned.length === 0) {
+            return res.status(400).json({ success: false, message: 'Each category must have a valid name.' });
+        }
+
+        let settings = await Settings.findOne({});
+        if (!settings) {
+            settings = new Settings({});
+        }
+        settings.otherServiceCategories = cleaned;
+        await settings.save();
+
+        res.json({ success: true, data: settings.otherServiceCategories });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+};
+
 module.exports = {
     getOtherServices,
     getOtherServiceById,
     getAllOtherServicesAdmin,
     seedDefaultOtherServices,
+    getOtherServiceCategories,
+    updateOtherServiceCategories,
     createOtherService,
     updateOtherService,
     deleteOtherService,

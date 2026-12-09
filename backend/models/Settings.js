@@ -66,6 +66,23 @@ const settingsSchema = new mongoose.Schema({
     liveCountBase: { type: Number, default: 0 },
     liveCountCustom: { type: Number, default: 0 },
     liveCountVisible: { type: Boolean, default: true },
+    otherServiceCategories: {
+        type: [
+            {
+                key: { type: String, required: true, trim: true },
+                name: { type: String, required: true, trim: true },
+                subtitle: { type: String, default: '', trim: true },
+                icon: { type: String, default: 'layers', trim: true },
+                color: { type: String, default: 'blue', trim: true },
+                badge: { type: String, default: '', trim: true }
+            }
+        ],
+        default: [
+            { key: 'basic', name: 'Basic', subtitle: 'Simple & Essential', icon: 'layers', color: 'blue', badge: '' },
+            { key: 'professional', name: 'Professional', subtitle: 'Most Popular Choice', icon: 'crown', color: 'orange', badge: 'Popular' },
+            { key: 'premium', name: 'Premium', subtitle: 'Advanced & Custom', icon: 'star', color: 'amber', badge: '' }
+        ]
+    },
     adminInviteCodeHash: { type: String, select: false }
 }, { timestamps: true });
 

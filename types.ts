@@ -155,12 +155,22 @@ export interface OtherServiceOptionGroup {
   required?: boolean;
 }
 
+export interface OtherServiceCategoryItem {
+  key: string;
+  name: string;
+  subtitle: string;
+  icon: string;
+  color: string;
+  badge?: string;
+}
+
 export interface OtherServiceOrderFormConfig {
   allowQuantity?: boolean;
   quantityOptions?: number[];
   allowHomeDelivery?: boolean;
   requireFileUpload?: boolean;
   allowFileUpload?: boolean;
+  enableCustomFields?: boolean;
   uploadLabel?: string;
   customHeadingPlaceholder?: string;
   optionGroups?: OtherServiceOptionGroup[];
@@ -171,6 +181,7 @@ export interface OtherService {
   id?: string;
   title: string;
   description: string;
+  serviceCategory?: string;
   categoryTag: string;
   color: OtherServiceColor;
   startingPrice: number;
