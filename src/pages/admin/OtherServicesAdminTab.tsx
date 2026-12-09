@@ -563,6 +563,7 @@ export const OtherServicesAdminTab: React.FC = () => {
                     <img
                       src={getMediaUrl(svc.image)}
                       alt={svc.title}
+                      referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
                     />
                   ) : (
@@ -928,6 +929,7 @@ export const OtherServicesAdminTab: React.FC = () => {
                         <img
                           src={imagePreviewUrl || getMediaUrl(form.image)}
                           alt={form.title || 'Service preview'}
+                          referrerPolicy="no-referrer"
                           className="w-full h-full object-cover"
                         />
                         <button

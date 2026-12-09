@@ -9,21 +9,28 @@ import {
   ArrowRight
 } from 'lucide-react';
 import api from '../src/api/axios';
-import { OtherService } from '../types';
+import { OtherService, OtherServiceCategoryItem } from '../types';
 import { OtherServiceCard } from './OtherServiceCard';
 
 export const OtherServicesSection: React.FC = () => {
   const navigate = useNavigate();
   const [otherServices, setOtherServices] = useState<OtherService[]>([]);
+  const [categories, setCategories] = useState<OtherServiceCategoryItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
     let isMounted = true;
     const loadOtherServices = async () => {
       try {
-        const res = await api.get('/other-services');
-        if (isMounted && res.data?.success && Array.isArray(res.data.data)) {
-          setOtherServices(res.data.data.slice(0, 8));
+        const [servicesRes, categoriesRes] = await Promise.all([
+          api.get('/other-services'),
+          api.get('/other-services/categories').catch(() => null)
+        ]);
+        if (isMounted && servicesRes.data?.success && Array.isArray(servicesRes.data.data)) {
+          setOtherServices(servicesRes.data.data.slice(0, 8));
+        }
+        if (isMounted && categoriesRes?.data?.success && Array.isArray(categoriesRes.data.data)) {
+          setCategories(categoriesRes.data.data);
         }
       } catch (err) {
         console.error('Failed to load other services:', err);
@@ -101,6 +108,7 @@ export const OtherServicesSection: React.FC = () => {
               <OtherServiceCard
                 key={item._id || item.id || item.title}
                 service={item}
+                categories={categories}
                 onOrder={(svc) => navigate(`/other-services/order/${svc._id || svc.id}`)}
               />
             ))}

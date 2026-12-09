@@ -9,12 +9,13 @@ import {
   X
 } from 'lucide-react';
 import api from '../api/axios';
-import { OtherService } from '../../types';
+import { OtherService, OtherServiceCategoryItem } from '../../types';
 import { OtherServiceCard } from '../../components/OtherServiceCard';
 
 export const AllOtherServices: React.FC = () => {
   const navigate = useNavigate();
   const [services, setServices] = useState<OtherService[]>([]);
+  const [serviceCategories, setServiceCategories] = useState<OtherServiceCategoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedTag, setSelectedTag] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -24,9 +25,15 @@ export const AllOtherServices: React.FC = () => {
     let isMounted = true;
     const fetchAll = async () => {
       try {
-        const res = await api.get('/other-services');
+        const [res, catRes] = await Promise.all([
+          api.get('/other-services'),
+          api.get('/other-services/categories').catch(() => null)
+        ]);
         if (isMounted && res.data?.success && Array.isArray(res.data.data)) {
           setServices(res.data.data);
+        }
+        if (isMounted && catRes?.data?.success && Array.isArray(catRes.data.data)) {
+          setServiceCategories(catRes.data.data);
         }
       } catch (err) {
         console.error('Error loading other services:', err);
@@ -176,6 +183,7 @@ export const AllOtherServices: React.FC = () => {
               <OtherServiceCard
                 key={item._id || item.id || item.title}
                 service={item}
+                categories={serviceCategories}
                 onOrder={(svc) => navigate(`/other-services/order/${svc._id || svc.id}`)}
               />
             ))}

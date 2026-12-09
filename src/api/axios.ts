@@ -6,12 +6,33 @@ export const API_BASE = import.meta.env.VITE_API_URL
         ? `${window.location.protocol}//${window.location.hostname}:5000`
         : 'https://dccdelhi.onrender.com');
 
+export const normalizeExternalMediaUrl = (url: string): string => {
+    const trimmed = url.trim();
+    if (!trimmed) return '';
+
+    // Convert Google Drive sharing / viewer / uc links to direct thumbnail stream
+    const driveFileMatch = trimmed.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+    if (driveFileMatch?.[1]) {
+        return `https://drive.google.com/thumbnail?id=${driveFileMatch[1]}&sz=w1000`;
+    }
+    const driveIdMatch = trimmed.match(/drive\.google\.com\/(?:open|uc)\?[^#]*\bid=([a-zA-Z0-9_-]+)/);
+    if (driveIdMatch?.[1]) {
+        return `https://drive.google.com/thumbnail?id=${driveIdMatch[1]}&sz=w1000`;
+    }
+
+    return trimmed;
+};
+
 export const getMediaUrl = (url?: string): string => {
     if (!url) return '';
-    if (url.startsWith('data:') || url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:')) {
-        return url;
+    const trimmed = url.trim();
+    if (trimmed.startsWith('data:') || trimmed.startsWith('blob:')) {
+        return trimmed;
     }
-    const cleanUrl = url.startsWith('/') ? url : `/${url}`;
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+        return normalizeExternalMediaUrl(trimmed);
+    }
+    const cleanUrl = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
     return `${API_BASE}${cleanUrl}`;
 };
 
