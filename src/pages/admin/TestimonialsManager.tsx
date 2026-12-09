@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import api, { getMediaUrl } from '../../api/axios';
-import { LayoutGrid, List, Settings as SettingsIcon, Plus, Star, Trash2, Edit2, CheckCircle2, XCircle, Sliders, Check, Link2, MessageSquare, BarChart3, Play, Pause } from 'lucide-react';
+import { LayoutGrid, List, Settings as SettingsIcon, Plus, Star, Trash2, Edit2, CheckCircle2, XCircle, Sliders, Check, Link2, MessageSquare, BarChart3, Play, Pause, User, ArrowUpDown, Zap } from 'lucide-react';
 import { FeedbackAndStatsPanel } from './FeedbackAndStatsPanel';
 
 const labelCls = 'text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1.5';
@@ -19,6 +19,7 @@ const TestimonialsManager: React.FC = () => {
     const [form, setForm] = useState(EMPTY_FORM);
     const [saving, setSaving] = useState(false);
     const [imagePreview, setImagePreview] = useState<string | null>(null);
+    const [expandedId, setExpandedId] = useState<string | null>(null);
 
     // Testimonial & Footer Live Stats Settings
     const [tSettings, setTSettings] = useState({
@@ -216,78 +217,83 @@ const TestimonialsManager: React.FC = () => {
 
     return (
         <div className="space-y-4">
-            {/* ── Top Toolbar ── */}
-            <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between bg-white p-4 sm:p-5 rounded-3xl border border-slate-100 shadow-sm transition-all duration-300">
-                <div>
-                    <h2 className="text-slate-800 font-black text-base uppercase tracking-tight">Client Testimonials</h2>
-                    <p className="text-slate-400 text-[11px] font-bold uppercase tracking-wider mt-0.5">
-                        {testimonials.length} Total •{' '}
-                        <span className="text-emerald-500">{testimonials.filter(t => t.active).length} Published</span>
-                    </p>
+            {/* ── Top Header & Toolbar (Matching Screenshot) ── */}
+            <div className="flex flex-col sm:flex-row gap-3.5 items-stretch sm:items-center justify-between">
+                <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/25 shrink-0">
+                        <MessageSquare className="w-5 h-5" />
+                    </div>
+                    <div>
+                        <h2 className="text-xl font-black text-slate-800 tracking-tight leading-tight">Client Testimonials</h2>
+                        <p className="text-slate-500 text-xs font-semibold mt-0.5">
+                            {testimonials.length} Total •{' '}
+                            <span className="text-emerald-600 font-bold">{testimonials.filter(t => t.active).length} Published</span>
+                        </p>
+                    </div>
                 </div>
 
-                {/* Right controls: Quick Auto-Play -> List/Grid -> Settings -> + New Review */}
+                {/* Right controls: Auto-Play -> Grid/List -> Settings -> + New Review */}
                 <div className="flex flex-wrap items-center gap-2.5">
-                    {/* Quick Auto-Play Toggle (Admin controlled instead of public site) */}
+                    {/* Quick Auto-Play Toggle */}
                     <button
                         type="button"
                         onClick={handleQuickAutoplayToggle}
-                        className={`flex items-center gap-1.5 px-3 py-2 rounded-xl font-black text-[11px] uppercase tracking-wider border transition-all active:scale-95 ${
+                        className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full font-bold text-xs border transition-all active:scale-95 cursor-pointer ${
                             tSettings.testimonialAutoplay
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                                : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200'
+                                : 'bg-white/90 text-slate-500 border-slate-200 hover:bg-slate-100'
                         }`}
                         title="Toggle Public Website Testimonial Auto-Play"
                     >
-                        {tSettings.testimonialAutoplay ? <Play size={13} className="fill-emerald-600" /> : <Pause size={13} />}
-                        <span>Auto-Play: {tSettings.testimonialAutoplay ? 'ON' : 'OFF'}</span>
+                        {tSettings.testimonialAutoplay ? <Play size={13} className="fill-emerald-600 text-emerald-600" /> : <Pause size={13} />}
+                        <span>Auto-Play : {tSettings.testimonialAutoplay ? 'ON' : 'OFF'}</span>
                     </button>
 
-                    {/* 1. List / Grid Toggle Button */}
-                    <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/70">
+                    {/* List / Grid Toggle Button */}
+                    <div className="flex items-center bg-white/85 backdrop-blur-md p-1 rounded-full border border-white/90 shadow-xs">
                         <button
                             type="button"
                             onClick={() => handleViewModeChange('grid')}
-                            className={`p-2 rounded-lg transition-all ${viewMode === 'grid' ? 'bg-white text-indigo-600 shadow-sm font-bold' : 'text-slate-400 hover:text-slate-700'}`}
+                            className={`p-1.5 rounded-full transition-all ${viewMode === 'grid' ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/30' : 'text-slate-500 hover:text-slate-800'}`}
                             title="Grid View"
                         >
-                            <LayoutGrid size={16} />
+                            <LayoutGrid size={15} />
                         </button>
                         <button
                             type="button"
                             onClick={() => handleViewModeChange('list')}
-                            className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-white text-indigo-600 shadow-sm font-bold' : 'text-slate-400 hover:text-slate-700'}`}
+                            className={`p-1.5 rounded-full transition-all ${viewMode === 'list' ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/30' : 'text-slate-500 hover:text-slate-800'}`}
                             title="List View"
                         >
-                            <List size={16} />
+                            <List size={15} />
                         </button>
                     </div>
 
-                    {/* 2. Settings Button */}
+                    {/* Settings Button */}
                     <button
                         type="button"
                         onClick={() => setShowSettingsModal(true)}
-                        className="flex items-center gap-2 px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200/80 text-slate-700 rounded-xl font-bold text-xs uppercase tracking-wider transition-all border border-slate-200 active:scale-95"
+                        className="flex items-center gap-1.5 px-4 py-2 bg-white/90 hover:bg-white text-slate-700 rounded-full font-bold text-xs transition-all border border-white/90 shadow-xs active:scale-95 cursor-pointer"
                         title="Testimonial Display Settings"
                     >
-                        <SettingsIcon size={15} className="text-slate-500" />
-                        <span className="hidden sm:inline">Settings</span>
+                        <SettingsIcon size={14} className="text-slate-600" />
+                        <span>Settings</span>
                     </button>
 
-                    {/* 3. New Review (Violet Button) */}
+                    {/* New Review (Violet/Indigo Gradient Button) */}
                     <button
                         type="button"
                         onClick={openAdd}
-                        className="flex items-center justify-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-black text-xs uppercase tracking-widest transition-all shadow-md shadow-indigo-500/25 active:scale-95"
+                        className="flex items-center justify-center gap-1.5 px-4 py-2 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white rounded-full font-bold text-xs transition-all shadow-md shadow-indigo-500/25 active:scale-95 cursor-pointer"
                     >
-                        <Plus size={15} strokeWidth={3} />
+                        <Plus size={15} strokeWidth={2.8} />
                         <span>New Review</span>
                     </button>
                 </div>
             </div>
 
             {/* ── Sub-Navigation Tabs ── */}
-            <div className="flex flex-wrap items-center gap-2 bg-white p-2 rounded-2xl border border-slate-100 shadow-sm">
+            <div className="admin-glass-card flex flex-wrap items-center gap-1.5 bg-white/90 p-1.5 rounded-2xl border border-white/90 shadow-sm">
                 {[
                     { id: 'reviews', label: 'Reviews List', icon: Star },
                     { id: 'links', label: 'Review Links & Questions', icon: Link2 },
@@ -301,10 +307,10 @@ const TestimonialsManager: React.FC = () => {
                             key={tab.id}
                             type="button"
                             onClick={() => setActiveTab(tab.id as any)}
-                            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
+                            className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
                                 active
-                                    ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-500/25'
-                                    : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+                                    ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25'
+                                    : 'text-slate-600 hover:bg-indigo-50/70 hover:text-indigo-700'
                             }`}
                         >
                             <Icon size={14} />
@@ -328,194 +334,216 @@ const TestimonialsManager: React.FC = () => {
                     <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
                 </div>
             ) : testimonials.length === 0 ? (
-                <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-slate-200 text-slate-400 font-bold uppercase tracking-wider text-xs">
+                <div className="admin-glass-card text-center py-20 bg-white/90 rounded-3xl border border-dashed border-slate-200 text-slate-400 font-bold uppercase tracking-wider text-xs">
                     No client reviews yet. Click "+ New Review" to publish one.
                 </div>
             ) : viewMode === 'grid' ? (
-                /* ── GRID VIEW ── */
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                    {testimonials.map(t => (
-                        <div
-                            key={t._id}
-                            className={`bg-white border rounded-[2rem] p-6 shadow-sm transition-all hover:shadow-xl hover:scale-[1.01] duration-300 group relative border-b-4 flex flex-col justify-between ${
-                                t.active ? 'border-slate-100 border-b-emerald-500/20' : 'border-red-50 border-b-red-500/20 opacity-75'
-                            }`}
-                        >
-                            <div>
-                                {/* Author row with circular avatar */}
-                                <div className="flex flex-col items-center text-center mb-4">
-                                    <div className="relative mb-3">
-                                        {t.image ? (
-                                            <img
-                                                src={getMediaUrl(t.image)}
-                                                alt={t.name}
-                                                className="w-16 h-16 rounded-2xl object-cover ring-4 ring-slate-50 group-hover:ring-indigo-50 transition-all"
-                                                onError={e => (e.currentTarget.src = `https://ui-avatars.com/api/?name=${t.name}&background=e0e7ff&color=4338ca`)}
-                                            />
-                                        ) : (
-                                            <div className="w-16 h-16 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-xl font-black text-indigo-600 ring-4 ring-slate-50">
-                                                {t.name[0]}
-                                            </div>
-                                        )}
-                                        <div
-                                            className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full border-2 border-white flex items-center justify-center ${
-                                                t.active ? 'bg-emerald-500' : 'bg-red-500'
-                                            }`}
-                                        >
-                                            <div className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                                        </div>
-                                    </div>
-                                    <div className="min-w-0">
-                                        <p className="font-black text-slate-800 text-sm uppercase tracking-tight group-hover:text-indigo-600 transition-colors">
-                                            {t.name}
-                                        </p>
-                                        <p className="text-slate-400 text-[10px] font-black uppercase tracking-widest mt-0.5">{t.role}</p>
-                                        <div className="flex justify-center gap-0.5 mt-2">
-                                            {[...Array(5)].map((_, i) => (
-                                                <Star
-                                                    key={i}
-                                                    size={13}
-                                                    className={i < (t.rating || 5) ? 'text-amber-400 fill-amber-400' : 'text-slate-200 fill-slate-200'}
+                /* ── GRID VIEW (Matching Screenshot 1) ── */
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    {testimonials.map((t, idx) => {
+                        const isExpanded = expandedId === t._id;
+                        const glows = ['from-blue-100/60', 'from-purple-100/60', 'from-emerald-100/50', 'from-indigo-100/60'];
+                        const glow = glows[idx % glows.length];
+                        return (
+                            <div
+                                key={t._id}
+                                className={`admin-glass-card bg-white/95 border rounded-2xl p-5 shadow-sm transition-all hover:shadow-lg duration-300 group relative overflow-hidden flex flex-col justify-between ${
+                                    t.active ? 'border-white/90' : 'border-rose-200 opacity-75'
+                                }`}
+                            >
+                                <div className={`pointer-events-none absolute -top-6 -right-6 w-28 h-24 rounded-full bg-gradient-to-bl ${glow} to-transparent blur-xl opacity-80`} />
+
+                                <div className="relative z-10">
+                                    {/* Author row with circular/rounded avatar */}
+                                    <div className="flex flex-col items-center text-center mb-3">
+                                        <div className="relative mb-2.5">
+                                            {t.image ? (
+                                                <img
+                                                    src={getMediaUrl(t.image)}
+                                                    alt={t.name}
+                                                    referrerPolicy="no-referrer"
+                                                    className="w-16 h-16 rounded-2xl object-cover ring-4 ring-slate-50 group-hover:ring-indigo-50 transition-all shadow-xs"
+                                                    onError={e => (e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(t.name || 'U')}&background=e0e7ff&color=4338ca`)}
                                                 />
-                                            ))}
+                                            ) : (
+                                                <div className="w-16 h-16 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-xl font-black text-indigo-600 ring-4 ring-slate-50">
+                                                    {t.name?.[0] || 'U'}
+                                                </div>
+                                            )}
+                                            <div
+                                                className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full border-2 border-white flex items-center justify-center ${
+                                                    t.active ? 'bg-emerald-500' : 'bg-rose-500'
+                                                }`}
+                                            >
+                                                <Check size={10} className="text-white" strokeWidth={3} />
+                                            </div>
                                         </div>
+                                        <div className="min-w-0">
+                                            <p className="font-black text-slate-900 text-sm uppercase tracking-tight group-hover:text-indigo-600 transition-colors">
+                                                {t.name}
+                                            </p>
+                                            <span className="inline-block mt-1 px-3 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 text-[10px] font-black uppercase tracking-wider">
+                                                {t.role || 'Customer'}
+                                            </span>
+                                            <div className="flex justify-center gap-0.5 mt-2">
+                                                {[...Array(5)].map((_, i) => (
+                                                    <Star
+                                                        key={i}
+                                                        size={13}
+                                                        className={i < (t.rating || 5) ? 'text-amber-400 fill-amber-400' : 'text-slate-200 fill-slate-200'}
+                                                    />
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Message */}
+                                    <div className="text-center mb-3">
+                                        <p className={`text-slate-600 text-xs font-medium leading-relaxed italic ${isExpanded ? '' : 'line-clamp-3'}`}>
+                                            “{t.message}”
+                                        </p>
+                                        {t.message && t.message.length > 90 && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setExpandedId(isExpanded ? null : t._id)}
+                                                className="mt-1.5 text-[11px] font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer"
+                                            >
+                                                {isExpanded ? 'Show Less ↑' : 'Read More →'}
+                                            </button>
+                                        )}
                                     </div>
                                 </div>
 
-                                {/* Message */}
-                                <div className="relative mb-5">
-                                    <div className="absolute -top-3 left-2 text-indigo-100 italic font-serif text-3xl pointer-events-none">“</div>
-                                    <p className="text-slate-600 text-xs font-semibold leading-relaxed line-clamp-4 italic px-2">
-                                        {t.message}
-                                    </p>
+                                {/* Actions bottom */}
+                                <div className="relative z-10 flex items-center gap-2 pt-2.5 border-t border-slate-100">
+                                    <button
+                                        onClick={() => openEdit(t)}
+                                        className="flex-1 py-2 bg-[#1e293b] hover:bg-indigo-600 text-white rounded-xl text-[11px] font-extrabold uppercase tracking-wider transition-all shadow-sm active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
+                                    >
+                                        <Edit2 size={12} />
+                                        <span>Modify</span>
+                                    </button>
+                                    <button
+                                        onClick={() => toggleActive(t._id)}
+                                        title={t.active ? "Hide Review" : "Publish Review"}
+                                        className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all cursor-pointer ${
+                                            t.active ? 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100' : 'bg-amber-50 text-amber-600 hover:bg-amber-100'
+                                        }`}
+                                    >
+                                        {t.active ? <CheckCircle2 size={15} /> : <XCircle size={15} />}
+                                    </button>
+                                    <button
+                                        onClick={() => handleDelete(t._id)}
+                                        title="Delete Review"
+                                        className="w-8 h-8 bg-rose-50 hover:bg-rose-500 hover:text-white text-rose-500 rounded-xl flex items-center justify-center transition-all cursor-pointer"
+                                    >
+                                        <Trash2 size={15} />
+                                    </button>
                                 </div>
                             </div>
-
-                            {/* Actions bottom */}
-                            <div className="flex gap-2 pt-2 border-t border-slate-50">
-                                <button
-                                    onClick={() => openEdit(t)}
-                                    className="flex-1 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-sm active:scale-95 flex items-center justify-center gap-1.5"
-                                >
-                                    <Edit2 size={12} />
-                                    <span>Modify</span>
-                                </button>
-                                <button
-                                    onClick={() => toggleActive(t._id)}
-                                    title={t.active ? "Hide Review" : "Publish Review"}
-                                    className={`p-2.5 rounded-xl transition-all ${
-                                        t.active ? 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100' : 'bg-amber-50 text-amber-600 hover:bg-amber-100'
-                                    }`}
-                                >
-                                    {t.active ? <CheckCircle2 size={16} /> : <XCircle size={16} />}
-                                </button>
-                                <button
-                                    onClick={() => handleDelete(t._id)}
-                                    title="Delete Review"
-                                    className="p-2.5 bg-slate-100 hover:bg-red-50 hover:text-red-500 text-slate-400 rounded-xl transition-all"
-                                >
-                                    <Trash2 size={16} />
-                                </button>
-                            </div>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
             ) : (
-                /* ── LIST / TABLE VIEW ── */
-                <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+                /* ── LIST / TABLE VIEW (Matching Screenshot 2) ── */
+                <div className="admin-glass-card bg-white/95 rounded-2xl border border-white/90 shadow-sm overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse">
                             <thead>
-                                <tr className="border-b border-slate-100 bg-slate-50/70 text-[10px] font-black uppercase tracking-wider text-slate-400">
-                                    <th className="py-3.5 px-5">Client</th>
-                                    <th className="py-3.5 px-4">Rating</th>
-                                    <th className="py-3.5 px-4">Review Message</th>
-                                    <th className="py-3.5 px-4 text-center">Priority</th>
-                                    <th className="py-3.5 px-4 text-center">Status</th>
-                                    <th className="py-3.5 px-5 text-right">Actions</th>
+                                <tr className="border-b border-slate-100 bg-slate-50/70 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                                    <th className="py-3.5 px-5"><span className="inline-flex items-center gap-1"><User size={12} /> Client</span></th>
+                                    <th className="py-3.5 px-4"><span className="inline-flex items-center gap-1"><Star size={12} /> Rating</span></th>
+                                    <th className="py-3.5 px-4"><span className="inline-flex items-center gap-1"><MessageSquare size={12} /> Review Message</span></th>
+                                    <th className="py-3.5 px-4 text-center"><span className="inline-flex items-center gap-1 justify-center"><ArrowUpDown size={12} /> Priority</span></th>
+                                    <th className="py-3.5 px-4 text-center"><span className="inline-flex items-center gap-1 justify-center"><CheckCircle2 size={12} /> Status</span></th>
+                                    <th className="py-3.5 px-5 text-right"><span className="inline-flex items-center gap-1 justify-end"><Zap size={12} /> Actions</span></th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100 text-xs font-semibold text-slate-700">
+                            <tbody className="divide-y divide-slate-100/80 text-xs font-semibold text-slate-700">
                                 {testimonials.map(t => (
-                                    <tr key={t._id} className="hover:bg-slate-50/80 transition-colors">
+                                    <tr key={t._id} className="hover:bg-blue-50/30 transition-colors">
                                         {/* Client Info */}
-                                        <td className="py-3.5 px-5">
+                                        <td className="py-3.5 px-5 whitespace-nowrap">
                                             <div className="flex items-center gap-3">
                                                 {t.image ? (
                                                     <img
                                                         src={getMediaUrl(t.image)}
                                                         alt={t.name}
+                                                        referrerPolicy="no-referrer"
                                                         className="w-10 h-10 rounded-xl object-cover ring-2 ring-slate-100"
-                                                        onError={e => (e.currentTarget.src = `https://ui-avatars.com/api/?name=${t.name}&background=e0e7ff&color=4338ca`)}
+                                                        onError={e => (e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(t.name || 'U')}&background=e0e7ff&color=4338ca`)}
                                                     />
                                                 ) : (
                                                     <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-sm font-black text-indigo-600">
-                                                        {t.name[0]}
+                                                        {t.name?.[0] || 'U'}
                                                     </div>
                                                 )}
                                                 <div>
-                                                    <p className="font-bold text-slate-900">{t.name}</p>
-                                                    <p className="text-[10px] text-slate-400 uppercase tracking-wider">{t.role}</p>
+                                                    <p className="font-extrabold text-slate-900">{t.name}</p>
+                                                    <span className="inline-block mt-0.5 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 text-[10px] font-bold uppercase tracking-wider">
+                                                        {t.role || 'Customer'}
+                                                    </span>
                                                 </div>
                                             </div>
                                         </td>
 
                                         {/* Rating */}
-                                        <td className="py-3.5 px-4">
+                                        <td className="py-3.5 px-4 whitespace-nowrap">
                                             <div className="flex items-center gap-0.5">
                                                 {[...Array(5)].map((_, i) => (
                                                     <Star
                                                         key={i}
-                                                        size={12}
+                                                        size={13}
                                                         className={i < (t.rating || 5) ? 'text-amber-400 fill-amber-400' : 'text-slate-200 fill-slate-200'}
                                                     />
                                                 ))}
-                                                <span className="ml-1 text-[11px] font-bold text-slate-600">({t.rating || 5})</span>
+                                                <span className="ml-1.5 text-xs font-bold text-slate-600">({t.rating || 5})</span>
                                             </div>
                                         </td>
 
                                         {/* Message */}
                                         <td className="py-3.5 px-4 max-w-xs md:max-w-md">
-                                            <p className="truncate text-slate-600 font-medium italic">"{t.message}"</p>
+                                            <p className="truncate text-slate-600 font-medium italic">“{t.message}”</p>
                                         </td>
 
                                         {/* Priority */}
                                         <td className="py-3.5 px-4 text-center">
-                                            <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-bold text-[11px]">
+                                            <span className="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 font-black text-xs">
                                                 {t.order || 0}
                                             </span>
                                         </td>
 
                                         {/* Status */}
-                                        <td className="py-3.5 px-4 text-center">
+                                        <td className="py-3.5 px-4 text-center whitespace-nowrap">
                                             <button
                                                 onClick={() => toggleActive(t._id)}
-                                                className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider transition-all ${
+                                                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
                                                     t.active
-                                                        ? 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
-                                                        : 'bg-red-50 text-red-600 hover:bg-red-100'
+                                                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70 hover:bg-emerald-100'
+                                                        : 'bg-rose-50 text-rose-600 border border-rose-200/70 hover:bg-rose-100'
                                                 }`}
                                             >
+                                                <span className={`w-1.5 h-1.5 rounded-full ${t.active ? 'bg-emerald-500' : 'bg-rose-500'}`} />
                                                 {t.active ? 'Published' : 'Hidden'}
                                             </button>
                                         </td>
 
                                         {/* Actions */}
-                                        <td className="py-3.5 px-5 text-right">
-                                            <div className="flex items-center justify-end gap-1.5">
+                                        <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                                            <div className="flex items-center justify-end gap-2">
                                                 <button
                                                     onClick={() => openEdit(t)}
-                                                    className="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                                                    className="w-8 h-8 bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white rounded-xl flex items-center justify-center transition-colors cursor-pointer"
                                                     title="Edit"
                                                 >
-                                                    <Edit2 size={15} />
+                                                    <Edit2 size={14} />
                                                 </button>
                                                 <button
                                                     onClick={() => handleDelete(t._id)}
-                                                    className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                                    className="w-8 h-8 bg-rose-50 text-rose-500 hover:bg-rose-500 hover:text-white rounded-xl flex items-center justify-center transition-colors cursor-pointer"
                                                     title="Delete"
                                                 >
-                                                    <Trash2 size={15} />
+                                                    <Trash2 size={14} />
                                                 </button>
                                             </div>
                                         </td>

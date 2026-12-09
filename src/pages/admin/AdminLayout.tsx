@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Routes, Route, useNavigate, useLocation, NavLink } from 'react-router-dom';
-import { Sun, Moon, Bell, LogOut, Search, User, Settings, LayoutGrid, ClipboardList, Star, CreditCard, List } from 'lucide-react';
+import { Sun, Moon, Bell, LogOut, Search, User, Settings, LayoutGrid, Menu, Phone } from 'lucide-react';
 import Dashboard from './Dashboard';
 import ApplicationsManager from './ApplicationsManager';
 import ServicesManager from './ServicesManager';
@@ -44,6 +44,19 @@ const AdminLayout: React.FC = () => {
     const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => (localStorage.getItem('mangolpuri_admin_view_mode') as 'grid' | 'list') || 'list');
     const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
     const [unreadCount, setUnreadCount] = useState(0);
+    const [headerSearch, setHeaderSearch] = useState('');
+    const searchInputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                searchInputRef.current?.focus();
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, []);
 
     const fetchUnreadCount = async () => {
         try {
@@ -119,52 +132,101 @@ const AdminLayout: React.FC = () => {
 
     // ── Sidebar ───────────────────────────────────────────────────────────────
     const Sidebar = () => (
-        <aside className={`bg-white border-r border-slate-100 flex flex-col h-screen fixed left-0 top-0 z-40 shadow-sm transition-all duration-300 ${sidebarCollapsed ? 'w-16' : 'w-44'}`}>
+        <aside className={`admin-glass-sidebar rounded-3xl flex flex-col h-[calc(100vh-1.5rem)] fixed left-3 top-3 z-40 transition-all duration-300 overflow-hidden ${sidebarCollapsed ? 'w-20' : 'w-56'}`}>
+            {/* Subtle decorative wave glow */}
+            <div className="pointer-events-none absolute inset-0 overflow-hidden opacity-45">
+                <svg viewBox="0 0 240 600" fill="none" className="w-full h-full object-cover">
+                    <path d="M-40 120 C 60 60, 180 180, 280 90 L 280 600 L -40 600 Z" fill="url(#sidebarWave1)" />
+                    <path d="M-40 340 C 80 270, 160 410, 280 320 L 280 600 L -40 600 Z" fill="url(#sidebarWave2)" />
+                    <defs>
+                        <linearGradient id="sidebarWave1" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.45" />
+                            <stop offset="100%" stopColor="#93c5fd" stopOpacity="0.12" />
+                        </linearGradient>
+                        <linearGradient id="sidebarWave2" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.35" />
+                            <stop offset="100%" stopColor="#bfdbfe" stopOpacity="0.15" />
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </div>
+
             {/* Logo Area */}
-            <div className={`px-4 py-5 flex items-center ${sidebarCollapsed ? 'justify-center' : 'justify-start gap-2'} border-b border-slate-100 overflow-hidden`}>
+            <div className={`relative z-10 px-4 pt-5 pb-4 flex items-center ${sidebarCollapsed ? 'justify-center' : 'justify-start gap-3'}`}>
                 <button
                     onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-                    className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center flex-shrink-0 hover:bg-blue-700 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-100"
+                    className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center flex-shrink-0 shadow-md shadow-blue-500/30 hover:brightness-110 transition-all focus:outline-none"
                     title="Toggle Sidebar"
                 >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" />
-                        <rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" />
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" />
+                        <rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />
                     </svg>
                 </button>
-                {!sidebarCollapsed && <span className="text-xs font-black text-slate-800 whitespace-nowrap">Menu</span>}
+                {!sidebarCollapsed && (
+                    <div className="min-w-0">
+                        <p className={`text-sm font-extrabold leading-tight truncate ${adminDarkMode ? 'text-white' : 'text-slate-800'}`}>Digital Cyber Cafe</p>
+                        <p className={`text-[11px] font-medium leading-tight ${adminDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Admin Panel</p>
+                    </div>
+                )}
             </div>
 
             {/* Nav */}
-            <nav className={`flex-1 ${sidebarCollapsed ? 'py-4 px-2' : 'py-4 px-3'} space-y-0.5 overflow-y-auto overflow-x-hidden`}>
+            <nav className={`relative z-10 flex-1 ${sidebarCollapsed ? 'py-2 px-2.5' : 'py-2 px-3'} space-y-1 overflow-y-auto overflow-x-hidden`}>
                 {NAV_ITEMS.map(item => (
                     <NavLink
                         key={item.path}
                         to={item.path}
                         onClick={() => setMobileOpen(false)}
                         className={({ isActive }) =>
-                            `flex items-center gap-3 py-2.5 rounded-lg transition-all text-sm font-semibold ${isActive
-                                ? 'bg-blue-50 text-blue-700 border-blue-600'
-                                : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50 border-transparent'
-                            } ${sidebarCollapsed ? 'justify-center px-0 flex-col gap-1 border-b-[3px] rounded-b-none' : 'px-3 border-l-[3px] rounded-l-none'}`
+                            `flex items-center gap-3 py-2.5 rounded-xl transition-all text-[13px] font-semibold ${isActive
+                                ? 'bg-gradient-to-r from-blue-600 via-blue-500 to-blue-400 text-white shadow-[0_6px_16px_-3px_rgba(37,99,235,0.48)]'
+                                : adminDarkMode
+                                    ? 'text-slate-300 hover:text-white hover:bg-slate-800/60'
+                                    : 'text-slate-700 hover:text-blue-700 hover:bg-white/60'
+                            } ${sidebarCollapsed ? 'justify-center px-0' : 'px-3.5'}`
                         }
                         title={sidebarCollapsed ? item.label : undefined}
                     >
-                        <Icon d={item.icon} size={16} />
-                        {!sidebarCollapsed && <span className="whitespace-nowrap">{item.label}</span>}
+                        <Icon d={item.icon} size={17} />
+                        {!sidebarCollapsed && (
+                            <span className="whitespace-nowrap flex-1 flex items-center justify-between">
+                                <span>{item.label}</span>
+                                {item.path === '/admin/live-notices' && (
+                                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500 flex-shrink-0" />
+                                )}
+                            </span>
+                        )}
                     </NavLink>
                 ))}
             </nav>
 
-            {/* Footer copyright */}
-            <div className="px-4 py-3 border-t border-slate-100">
-                <p className="text-[10px] text-slate-400 font-medium">© 2024 Digital Cyber Cafe</p>
+            {/* Bottom Admin Account Card */}
+            <div className="relative z-10 p-3">
+                <div
+                    onClick={() => navigate('/admin/settings')}
+                    className={`cursor-pointer rounded-2xl p-2.5 flex items-center ${sidebarCollapsed ? 'justify-center' : 'gap-2.5'} transition-all ${adminDarkMode ? 'bg-slate-800/75 border border-slate-700/70 hover:bg-slate-800' : 'bg-white/65 border border-white/80 hover:bg-white/85 shadow-sm'}`}
+                    title="Admin Account Settings"
+                >
+                    <div className="relative flex-shrink-0">
+                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-xs font-black shadow-sm">
+                            DC
+                        </div>
+                        <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 rounded-full ring-2 ring-white" />
+                    </div>
+                    {!sidebarCollapsed && (
+                        <div className="min-w-0">
+                            <p className={`text-xs font-bold truncate leading-tight ${adminDarkMode ? 'text-white' : 'text-slate-800'}`}>Digital Cyber Cafe</p>
+                            <p className={`text-[10px] font-medium truncate leading-tight ${adminDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Admin Account</p>
+                        </div>
+                    )}
+                </div>
             </div>
         </aside>
     );
 
     return (
-        <div className="flex h-screen bg-slate-50 overflow-hidden">
+        <div className="flex h-screen admin-canvas-bg overflow-hidden transition-colors duration-300">
             {/* Desktop Sidebar */}
             <div className="hidden md:block">
                 <Sidebar />
@@ -173,93 +235,116 @@ const AdminLayout: React.FC = () => {
             {/* Mobile sidebar overlay */}
             {mobileOpen && (
                 <div className="md:hidden fixed inset-0 z-50 flex">
-                    <div className="fixed inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
+                    <div className="fixed inset-0 bg-black/40 backdrop-blur-xs" onClick={() => setMobileOpen(false)} />
                     <div className="relative z-50"><Sidebar /></div>
                 </div>
             )}
 
             {/* Main */}
-            <div className={`flex-1 flex flex-col overflow-hidden transition-all duration-300 ${sidebarCollapsed ? 'md:ml-16' : 'md:ml-44'}`}>
-                {/* ── TOP NAVBAR (matches screenshot exactly) ── */}
-                <header className="bg-white border border-slate-200/80 rounded-2xl mx-4 mt-3 mb-2 px-4 py-2 flex items-center justify-between flex-shrink-0 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] transition-all">
-                    {/* Left: Mobile toggle (on mobile only) + Digital Cyber Cafe branding */}
-                    <div className="flex items-center gap-3">
+            <div className={`flex-1 flex flex-col overflow-hidden transition-all duration-300 ${sidebarCollapsed ? 'md:ml-[5.75rem]' : 'md:ml-[15rem]'}`}>
+                {/* ── TOP NAVBAR (matches screenshot) ── */}
+                <header className={`admin-header-bar bg-white/90 backdrop-blur-md border border-white/80 rounded-2xl mx-4 mt-3 mb-1 px-4 py-2 flex items-center justify-between flex-shrink-0 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)] transition-all`}>
+                    {/* Left: Hamburger + Digital Cyber Cafe + Admin pill + Phone */}
+                    <div className="flex items-center gap-3 min-w-0">
                         <button
-                            className="md:hidden p-1.5 rounded-lg hover:bg-slate-100 text-slate-600"
-                            onClick={() => setMobileOpen(!mobileOpen)}
+                            className={`p-1.5 rounded-xl transition-colors ${adminDarkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-slate-100 text-slate-600'}`}
+                            onClick={() => {
+                                if (window.innerWidth < 768) setMobileOpen(!mobileOpen);
+                                else setSidebarCollapsed(!sidebarCollapsed);
+                            }}
                             title="Toggle Menu"
                         >
-                            <LayoutGrid size={18} />
+                            <Menu size={18} />
                         </button>
 
-                        <div className="flex items-baseline gap-2">
-                            <span className="font-extrabold text-slate-800 text-sm sm:text-base leading-none">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <span className={`font-extrabold text-sm sm:text-base leading-none truncate ${adminDarkMode ? 'text-white' : 'text-slate-800'}`}>
                                 Digital Cyber Cafe
                             </span>
-                            <span className="text-xs text-slate-400 font-semibold hidden sm:inline-flex items-center gap-1">
-                                Admin | <span className="text-blue-600 font-bold">{adminMobile}</span>
+                            <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full hidden sm:inline-flex items-center ${adminDarkMode ? 'bg-indigo-950 text-indigo-300' : 'bg-indigo-50 text-indigo-600'}`}>
+                                {adminRole}
+                            </span>
+                            <span className={`hidden sm:inline-block h-4 w-px ${adminDarkMode ? 'bg-slate-700' : 'bg-slate-200'}`} />
+                            <span className="text-xs font-bold hidden md:inline-flex items-center gap-1.5 text-blue-600">
+                                <Phone size={13} className="fill-blue-600 text-blue-600" />
+                                {adminMobile}
                             </span>
                         </div>
                     </div>
 
-                    {/* Right: Theme Toggle + Bell + Divider + Avatar (NO listview button!) */}
-                    <div className="flex items-center gap-2">
+                    {/* Right: Search Bar + Theme Toggle + Bell + DC Avatar */}
+                    <div className="flex items-center gap-2 sm:gap-2.5">
+                        {/* Search Input */}
+                        <form
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                if (headerSearch.trim()) {
+                                    navigate(`/admin/applications?search=${encodeURIComponent(headerSearch.trim())}`);
+                                }
+                            }}
+                            className={`hidden lg:flex items-center gap-2 rounded-full px-3.5 py-1.5 w-64 border transition-all ${adminDarkMode ? 'bg-slate-800/80 border-slate-700 text-slate-200' : 'bg-slate-100/80 border-slate-200/70 text-slate-700 focus-within:bg-white focus-within:border-blue-300 focus-within:shadow-xs'}`}
+                        >
+                            <Search size={14} className="text-slate-400 flex-shrink-0" />
+                            <input
+                                ref={searchInputRef}
+                                type="text"
+                                value={headerSearch}
+                                onChange={(e) => setHeaderSearch(e.target.value)}
+                                placeholder="Search applications, services..."
+                                className="bg-transparent text-xs font-medium outline-none w-full placeholder:text-slate-400"
+                            />
+                            <kbd className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md border flex-shrink-0 ${adminDarkMode ? 'bg-slate-700 border-slate-600 text-slate-300' : 'bg-white border-slate-200 text-slate-500'}`}>
+                                Ctrl+K
+                            </kbd>
+                        </form>
+
                         {/* Theme Toggle */}
                         <button
                             onClick={() => setAdminDarkMode(!adminDarkMode)}
-                            className="w-9 h-9 rounded-xl flex items-center justify-center hover:bg-slate-100 text-slate-600 transition-all active:scale-90"
+                            className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-90 ${adminDarkMode ? 'hover:bg-slate-800 text-amber-400' : 'hover:bg-slate-100 text-slate-600'}`}
                             title={adminDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
                         >
-                            {adminDarkMode ? <Sun className="w-5 h-5 text-amber-500" /> : <Moon className="w-5 h-5" />}
+                            {adminDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
                         </button>
 
                         {/* Notification Bell */}
                         <button
                             onClick={() => navigate('/admin/notifications')}
-                            className="w-9 h-9 rounded-xl flex items-center justify-center hover:bg-slate-100 text-slate-600 relative transition-all active:scale-90"
+                            className={`w-9 h-9 rounded-xl flex items-center justify-center relative transition-all active:scale-90 ${adminDarkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-slate-100 text-slate-600'}`}
                             title="Notifications"
                         >
                             <Bell className="w-5 h-5" />
                             {unreadCount > 0 ? (
-                                <span className="absolute top-1.5 right-1.5 min-w-[14px] h-[14px] px-1 bg-red-500 rounded-full border border-white text-[8px] font-black text-white flex items-center justify-center leading-none">
+                                <span className="absolute top-1.5 right-1.5 min-w-[14px] h-[14px] px-1 bg-rose-500 rounded-full border border-white text-[8px] font-black text-white flex items-center justify-center leading-none">
                                     {unreadCount}
                                 </span>
                             ) : (
-                                <span className="absolute top-1.5 right-2 w-2 h-2 bg-red-500 rounded-full ring-2 ring-white" />
+                                <span className="absolute top-2 right-2 w-2 h-2 bg-rose-500 rounded-full ring-2 ring-white" />
                             )}
                         </button>
 
-                        {/* Divider */}
-                        <div className="w-[1.5px] h-5 bg-slate-200 mx-1" />
-
-                        {/* Admin Avatar Dropdown with 4-color glowing ring */}
+                        {/* Admin Avatar Dropdown */}
                         <div className="relative">
                             <button
                                 onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
                                 onBlur={() => setTimeout(() => setProfileDropdownOpen(false), 200)}
-                                className="flex items-center p-0.5 rounded-full transition-all focus:outline-none"
+                                className="relative flex items-center p-0.5 rounded-full transition-all focus:outline-none"
                             >
-                                <div
-                                    className="p-[2px] rounded-full transition-all duration-300 hover:shadow-[0_0_12px_rgba(37,99,235,0.45)] hover:scale-105"
-                                    style={{
-                                        background: 'conic-gradient(from 45deg, #2563eb 0deg, #10b981 90deg, #f97316 180deg, #ef4444 270deg, #2563eb 360deg)'
-                                    }}
-                                >
-                                    <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 text-xs font-black overflow-hidden ring-1 ring-white">
-                                        {adminAvatar ? (
-                                            <img
-                                                src={getMediaUrl(adminAvatar)}
-                                                alt="Avatar"
-                                                className="w-full h-full object-cover"
-                                                onError={(e) => {
-                                                    (e.currentTarget as HTMLElement).style.display = 'none';
-                                                }}
-                                            />
-                                        ) : (
-                                            <User size={16} className="text-slate-500" />
-                                        )}
-                                    </div>
+                                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-xs font-black overflow-hidden shadow-sm ring-2 ring-white">
+                                    {adminAvatar ? (
+                                        <img
+                                            src={getMediaUrl(adminAvatar)}
+                                            alt="Avatar"
+                                            className="w-full h-full object-cover"
+                                            onError={(e) => {
+                                                (e.currentTarget as HTMLElement).style.display = 'none';
+                                            }}
+                                        />
+                                    ) : (
+                                        'DC'
+                                    )}
                                 </div>
+                                <span className="absolute bottom-0.5 right-0.5 w-2.5 h-2.5 bg-emerald-500 rounded-full ring-2 ring-white" />
                             </button>
 
                             {profileDropdownOpen && (

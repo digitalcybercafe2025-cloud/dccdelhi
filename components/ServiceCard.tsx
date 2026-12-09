@@ -99,7 +99,7 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
 
   return (
     <div
-      className={`group relative rounded-2xl p-[1px] bg-gradient-to-br ${palette.borderGrad} shadow-[0_4px_18px_-6px_rgba(15,23,42,0.08)] transition-all duration-400 ease-out flex flex-col overflow-hidden ${wrapperHoverClass}`}
+      className={`group relative rounded-xl p-[1px] bg-gradient-to-br ${palette.borderGrad} shadow-[0_4px_18px_-6px_rgba(15,23,42,0.08)] transition-all duration-400 ease-out flex flex-col overflow-hidden ${wrapperHoverClass}`}
     >
       {/* Rainbow Border Sweep Overlay (for rainbow-border hover mode) */}
       {hoverEffect === 'rainbow-border' && (
@@ -113,19 +113,20 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
       )}
 
       {/* Inner Card Surface */}
-      <div className="relative z-10 bg-white dark:bg-slate-900 rounded-[15px] overflow-hidden flex flex-col flex-1">
+      <div className="relative z-10 bg-white dark:bg-slate-900 rounded-[11px] overflow-hidden flex flex-col flex-1">
         {/* Diagonal Glass Shine Beam (for glass-shine hover mode) */}
         {hoverEffect === 'glass-shine' && (
           <div className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-[180%] transition-transform duration-700 ease-out z-20 bg-gradient-to-r from-transparent via-white/45 dark:via-white/15 to-transparent skew-x-[-22deg]" />
         )}
 
         {/* ── Top Image Area ── */}
-        <div className="relative h-28 md:h-40 p-1.5 md:p-2 overflow-hidden shrink-0">
-          <div className="w-full h-full rounded-xl overflow-hidden bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-white/5">
+        <div className="relative p-1.5 md:p-2 overflow-hidden shrink-0">
+          <div className="w-full aspect-[16/10] rounded-lg overflow-hidden bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-white/5">
             <img
               src={getMediaUrl(service.image)}
               alt={service.title}
-              className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-contain transition-transform duration-500 ease-out group-hover:scale-105"
               onError={(e) =>
                 (e.currentTarget.src = 'https://placehold.co/400x200/f8fafc/94a3b8?text=Load+Error')
               }

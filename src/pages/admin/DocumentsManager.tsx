@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, FileText, Download, Eye, Loader2, Calendar, Trash2, AlertTriangle, X, Check, LayoutGrid, List, Settings, Plus } from 'lucide-react';
+import { Search, FileText, Download, Eye, Loader2, Calendar, Trash2, AlertTriangle, X, Check, LayoutGrid, List, Settings, Plus, Layers, User, Zap } from 'lucide-react';
 import api, { getMediaUrl } from '../../api/axios';
 
 interface Doc {
@@ -174,29 +174,40 @@ const DocumentsManager: React.FC<Props> = ({ viewMode = 'list' }) => {
 
     return (
         <div className="space-y-4 animate-in fade-in duration-300">
-            {/* ── Top Toolbar (Matching exact reference screenshot layout) ── */}
-            <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between bg-white p-4 sm:p-5 rounded-3xl border border-slate-100 shadow-sm transition-all duration-300">
-                {/* Left: Search with Search Icon on the right side */}
+            {/* ── Header ── */}
+            <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/25 shrink-0">
+                    <Layers className="w-5 h-5" />
+                </div>
+                <div>
+                    <h2 className="text-xl font-black text-slate-800 tracking-tight leading-tight">Documents Manager</h2>
+                    <p className="text-xs font-semibold text-slate-500 mt-0.5">View, download and manage all uploaded documents</p>
+                </div>
+            </div>
+
+            {/* ── Top Toolbar (Matching screenshot layout) ── */}
+            <div className="admin-glass-card flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between bg-white/90 p-3.5 rounded-2xl border border-white/90 shadow-sm transition-all duration-300">
+                {/* Left: Search */}
                 <div className="flex flex-1 items-center gap-3">
-                    <div className="relative flex-1 max-w-sm">
+                    <div className="relative flex-1 max-w-md flex items-center bg-slate-50/90 border border-slate-200/80 rounded-full px-3.5 py-2 focus-within:bg-white focus-within:border-blue-400 transition-colors">
+                        <Search className="w-4 h-4 text-slate-400 mr-2 shrink-0" />
                         <input
                             value={searchTerm}
                             onChange={e => setSearchTerm(e.target.value)}
                             placeholder="Search documents..."
-                            className="w-full pl-4 pr-10 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 placeholder:text-slate-400 text-sm font-bold outline-none focus:border-blue-400 transition-colors shadow-sm"
+                            className="w-full bg-transparent text-slate-700 placeholder:text-slate-400 text-xs sm:text-sm font-semibold outline-none"
                         />
-                        <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                     </div>
                 </div>
 
-                {/* Right controls: [ Grid | List ] toggle -> [ ⚙ SETTINGS ] -> [ + UPLOAD DOC ] */}
+                {/* Right controls: [ Grid | List ] toggle -> [ ⚙ Settings ] -> [ + Upload Doc ] */}
                 <div className="flex items-center gap-2.5 flex-wrap">
                     {/* 1. View Toggle */}
-                    <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/70">
+                    <div className="flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/70">
                         <button
                             type="button"
                             onClick={() => handleViewModeChange('grid')}
-                            className={`p-2 rounded-lg transition-all ${currentViewMode === 'grid' ? 'bg-white shadow-sm text-blue-600 font-bold' : 'text-slate-400 hover:text-slate-700'}`}
+                            className={`p-2 rounded-lg transition-all ${currentViewMode === 'grid' ? 'bg-blue-600 shadow-sm text-white' : 'text-slate-500 hover:text-slate-800'}`}
                             title="Grid View"
                         >
                             <LayoutGrid size={16} />
@@ -204,7 +215,7 @@ const DocumentsManager: React.FC<Props> = ({ viewMode = 'list' }) => {
                         <button
                             type="button"
                             onClick={() => handleViewModeChange('list')}
-                            className={`p-2 rounded-lg transition-all ${currentViewMode === 'list' ? 'bg-white shadow-sm text-blue-600 font-bold' : 'text-slate-400 hover:text-slate-700'}`}
+                            className={`p-2 rounded-lg transition-all ${currentViewMode === 'list' ? 'bg-blue-600 shadow-sm text-white' : 'text-slate-500 hover:text-slate-800'}`}
                             title="List View"
                         >
                             <List size={16} />
@@ -215,20 +226,20 @@ const DocumentsManager: React.FC<Props> = ({ viewMode = 'list' }) => {
                     <button
                         type="button"
                         onClick={() => setShowSettingsModal(true)}
-                        className="flex items-center gap-2 px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200/80 text-slate-700 rounded-xl font-bold text-xs uppercase tracking-wider transition-all border border-slate-200 active:scale-95"
+                        className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 rounded-xl font-bold text-xs transition-all border border-slate-200/90 shadow-2xs active:scale-95"
                         title="Document Archive Settings"
                     >
-                        <Settings size={15} className="text-slate-500" />
-                        <span className="hidden sm:inline">Settings</span>
+                        <Settings size={15} className="text-slate-600" />
+                        <span>Settings</span>
                     </button>
 
                     {/* 3. Upload Doc Button */}
                     <button
                         type="button"
                         onClick={() => setShowUploadModal(true)}
-                        className="flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-black text-xs uppercase tracking-widest transition-all shadow-md shadow-blue-500/25 active:scale-95"
+                        className="flex items-center justify-center gap-1.5 px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 text-white rounded-xl font-bold text-xs transition-all shadow-md shadow-blue-500/25 active:scale-95"
                     >
-                        <Plus size={15} strokeWidth={3} />
+                        <Plus size={15} strokeWidth={2.8} />
                         <span>Upload Doc</span>
                     </button>
                 </div>
@@ -248,50 +259,76 @@ const DocumentsManager: React.FC<Props> = ({ viewMode = 'list' }) => {
             )}
 
             {loading ? (
-                <div className="bg-white rounded-2xl border border-slate-100 p-12 flex flex-col items-center justify-center">
+                <div className="admin-glass-card bg-white/95 rounded-2xl border border-white/90 p-12 flex flex-col items-center justify-center">
                     <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
                     <p className="mt-3 text-[10px] font-black text-slate-400 uppercase tracking-widest animate-pulse">Loading Documents Archive...</p>
                 </div>
             ) : currentViewMode === 'grid' ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                    {filteredApps.map(app => (
+                /* ── GRID VIEW (Matching Screenshot 1) ── */
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+                    {filteredApps.map((app, appIdx) => (
                         app.documents && app.documents.length > 0 ? (
                             app.documents.map((doc, idx) => {
                                 const cleanLabel = getCleanDocLabel(doc, idx);
+                                const glowColors = [
+                                    'from-blue-100/60 to-transparent',
+                                    'from-purple-100/50 to-transparent',
+                                    'from-emerald-100/50 to-transparent',
+                                    'from-amber-100/50 to-transparent'
+                                ];
+                                const glow = glowColors[(appIdx + idx) % glowColors.length];
                                 return (
-                                    <div key={`${app.trackingId}-${idx}`} className="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm transition-all hover:shadow-md group">
-                                        <div className="flex items-center justify-between mb-2">
-                                            <div className="w-8 h-8 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600">
-                                                <FileText className="w-4 h-4" />
+                                    <div key={`${app.trackingId}-${idx}`} className="admin-glass-card bg-white/95 rounded-2xl p-4 border border-white/90 shadow-sm transition-all hover:shadow-lg group relative overflow-hidden flex flex-col justify-between">
+                                        {/* Subtle corner gradient glow */}
+                                        <div className={`pointer-events-none absolute -top-6 -right-6 w-28 h-24 rounded-full bg-gradient-to-bl ${glow} blur-xl opacity-80`} />
+
+                                        <div className="relative z-10">
+                                            <div className="flex items-center justify-between mb-3">
+                                                <div className="w-9 h-9 bg-blue-50 border border-blue-100/80 rounded-xl flex items-center justify-center text-blue-600">
+                                                    <FileText className="w-4 h-4" />
+                                                </div>
+                                                <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-600 border border-blue-100 text-[11px] font-black font-mono">
+                                                    #{app.trackingId.slice(-6)}
+                                                </span>
                                             </div>
-                                            <span className="text-[10px] font-black text-blue-600 font-mono">#{app.trackingId.slice(-6)}</span>
-                                        </div>
-                                        <div className="space-y-1 mb-3">
-                                            <p className="text-xs font-black text-slate-800 line-clamp-1">{app.userDetails?.fullName}</p>
-                                            <p className="text-[10px] text-slate-500 font-semibold line-clamp-1">{app.serviceName}</p>
-                                            <div className="flex items-center justify-between pt-1">
-                                                <span className="text-[10px] font-black text-slate-700 uppercase bg-slate-50 px-2 py-0.5 rounded-md truncate max-w-[140px]">{cleanLabel}</span>
-                                                <span className="text-[9px] text-slate-400 font-bold">{new Date(app.createdAt).toLocaleDateString()}</span>
+
+                                            <div className="mb-3">
+                                                <p className="text-sm font-extrabold text-slate-900 line-clamp-1">{app.userDetails?.fullName}</p>
+                                                <p className="text-xs text-slate-500 font-medium line-clamp-1 mt-0.5">{app.serviceName}</p>
+                                            </div>
+
+                                            <div className="flex items-center justify-between gap-2 mb-3.5">
+                                                <span className="inline-flex items-center gap-1 text-[10px] font-black text-blue-700 uppercase bg-blue-50 border border-blue-100 px-2.5 py-1 rounded-lg truncate max-w-[145px]">
+                                                    <FileText className="w-3 h-3 shrink-0" />
+                                                    <span className="truncate">{cleanLabel}</span>
+                                                </span>
+                                                <span className="text-[11px] text-slate-500 font-semibold inline-flex items-center gap-1 shrink-0">
+                                                    <Calendar className="w-3 h-3 text-slate-400" />
+                                                    {new Date(app.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                                                </span>
                                             </div>
                                         </div>
-                                        <div className="pt-2 border-t border-slate-100 flex items-center justify-end gap-1.5">
+
+                                        <div className="relative z-10 pt-2.5 border-t border-slate-100 flex items-center gap-2">
                                             <button
                                                 onClick={() => handleView(doc.filePath)}
-                                                className="p-1.5 bg-slate-50 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-all"
+                                                className="flex-1 py-1.5 bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 text-slate-700 hover:text-emerald-700 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                                                 title="View Document"
                                             >
                                                 <Eye className="w-3.5 h-3.5" />
+                                                <span>View</span>
                                             </button>
                                             <button
                                                 onClick={() => handleDownload(doc.filePath, doc.originalName || cleanLabel)}
-                                                className="p-1.5 bg-slate-50 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all"
+                                                className="flex-1 py-1.5 bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-200 text-slate-700 hover:text-blue-700 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                                                 title="Download Document"
                                             >
                                                 <Download className="w-3.5 h-3.5" />
+                                                <span>Download</span>
                                             </button>
                                             <button
                                                 onClick={() => openDeleteConfirm(app._id, idx, cleanLabel, app.userDetails?.fullName)}
-                                                className="p-1.5 bg-slate-50 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
+                                                className="w-8 h-8 bg-rose-50 hover:bg-rose-500 text-rose-500 hover:text-white rounded-xl flex items-center justify-center transition-all shrink-0 cursor-pointer"
                                                 title="Delete Document"
                                             >
                                                 <Trash2 className="w-3.5 h-3.5" />
@@ -309,52 +346,75 @@ const DocumentsManager: React.FC<Props> = ({ viewMode = 'list' }) => {
                     )}
                 </div>
             ) : (
-                <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                /* ── LIST VIEW (Matching Screenshot 2) ── */
+                <div className="admin-glass-card bg-white/95 rounded-2xl border border-white/90 shadow-sm overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse">
                             <thead>
-                                <tr className="border-b border-slate-100 bg-slate-50/60 text-[9px] font-black text-slate-400 uppercase tracking-wider">
-                                    <th className="py-2.5 px-4">Tracking ID</th>
-                                    <th className="py-2.5 px-3">Applicant Name</th>
-                                    <th className="py-2.5 px-3">Service & Document</th>
-                                    <th className="py-2.5 px-3">Date</th>
-                                    <th className="py-2.5 px-4 text-right">Actions</th>
+                                <tr className="border-b border-slate-100 bg-slate-50/70 text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">
+                                    <th className="py-3.5 px-5"><span className="inline-flex items-center gap-1"># Tracking ID</span></th>
+                                    <th className="py-3.5 px-4"><span className="inline-flex items-center gap-1"><User className="w-3.5 h-3.5" /> Applicant Name</span></th>
+                                    <th className="py-3.5 px-4"><span className="inline-flex items-center gap-1"><Layers className="w-3.5 h-3.5" /> Service &amp; Document</span></th>
+                                    <th className="py-3.5 px-4"><span className="inline-flex items-center gap-1"><Calendar className="w-3.5 h-3.5" /> Date</span></th>
+                                    <th className="py-3.5 px-5 text-right"><span className="inline-flex items-center gap-1 justify-end"><Zap className="w-3.5 h-3.5" /> Actions</span></th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-50 text-xs">
+                            <tbody className="divide-y divide-slate-100/80 text-xs">
                                 {filteredApps.map(app => (
                                     app.documents?.map((doc, idx) => {
                                         const cleanLabel = getCleanDocLabel(doc, idx);
                                         return (
-                                            <tr key={`${app.trackingId}-${idx}`} className="hover:bg-slate-50/60 transition-colors">
-                                                <td className="py-2.5 px-4 font-mono font-black text-blue-600 text-xs">#{app.trackingId}</td>
-                                                <td className="py-2.5 px-3 font-bold text-slate-800">{app.userDetails?.fullName}</td>
-                                                <td className="py-2.5 px-3">
-                                                    <p className="text-[11px] font-bold text-slate-700 truncate max-w-[200px]">{app.serviceName}</p>
-                                                    <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider">{cleanLabel}</span>
+                                            <tr key={`${app.trackingId}-${idx}`} className="hover:bg-blue-50/30 transition-colors">
+                                                <td className="py-3 px-5 whitespace-nowrap">
+                                                    <div className="flex items-center gap-2.5">
+                                                        <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                                                            <FileText className="w-4 h-4" />
+                                                        </div>
+                                                        <span className="px-2.5 py-1 rounded-full bg-blue-50 text-blue-600 font-mono font-black text-[11px]">
+                                                            #{app.trackingId}
+                                                        </span>
+                                                    </div>
                                                 </td>
-                                                <td className="py-2.5 px-3 text-[10px] font-semibold text-slate-500">
-                                                    {new Date(app.createdAt).toLocaleDateString()}
+                                                <td className="py-3 px-4 whitespace-nowrap">
+                                                    <div className="flex items-center gap-2 font-bold text-slate-800 text-xs">
+                                                        <User className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                                                        <span>{app.userDetails?.fullName}</span>
+                                                    </div>
                                                 </td>
-                                                <td className="py-2.5 px-4 text-right">
-                                                    <div className="inline-flex items-center gap-1.5">
+                                                <td className="py-3 px-4">
+                                                    <p className="text-xs font-extrabold text-slate-800 truncate max-w-[220px]">{app.serviceName}</p>
+                                                    <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-black text-blue-700 uppercase bg-blue-50 border border-blue-100 px-2 py-0.5 rounded-md">
+                                                        <FileText className="w-3 h-3" />
+                                                        {cleanLabel}
+                                                    </span>
+                                                </td>
+                                                <td className="py-3 px-4 whitespace-nowrap">
+                                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100/80 text-slate-600 text-[11px] font-semibold">
+                                                        <Calendar className="w-3 h-3 text-slate-400" />
+                                                        {new Date(app.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                                                    </span>
+                                                </td>
+                                                <td className="py-3 px-5 text-right whitespace-nowrap">
+                                                    <div className="inline-flex items-center gap-2">
                                                         <button
                                                             onClick={() => handleView(doc.filePath)}
-                                                            className="p-1.5 bg-slate-50 hover:bg-emerald-50 text-slate-500 hover:text-emerald-600 rounded-lg transition-colors"
+                                                            className="px-3 py-1.5 bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 text-slate-700 hover:text-emerald-700 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                                                             title="View Document"
                                                         >
                                                             <Eye className="w-3.5 h-3.5" />
+                                                            <span>View</span>
                                                         </button>
                                                         <button
                                                             onClick={() => handleDownload(doc.filePath, doc.originalName || cleanLabel)}
-                                                            className="p-1.5 bg-slate-50 hover:bg-blue-50 text-slate-500 hover:text-blue-600 rounded-lg transition-colors"
+                                                            className="px-3 py-1.5 bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-200 text-slate-700 hover:text-blue-700 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                                                             title="Download Document"
                                                         >
                                                             <Download className="w-3.5 h-3.5" />
+                                                            <span>Download</span>
                                                         </button>
                                                         <button
                                                             onClick={() => openDeleteConfirm(app._id, idx, cleanLabel, app.userDetails?.fullName)}
-                                                            className="p-1.5 bg-slate-50 hover:bg-red-50 text-slate-400 hover:text-red-600 rounded-lg transition-colors"
+                                                            className="w-8 h-8 bg-rose-50 hover:bg-rose-500 text-rose-500 hover:text-white rounded-xl inline-flex items-center justify-center transition-colors cursor-pointer"
                                                             title="Delete Document"
                                                         >
                                                             <Trash2 className="w-3.5 h-3.5" />

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import type { SyntheticEvent } from 'react';
 
 export const API_BASE = import.meta.env.VITE_API_URL
     ? import.meta.env.VITE_API_URL.replace(/\/+$/, '')
@@ -6,21 +7,52 @@ export const API_BASE = import.meta.env.VITE_API_URL
         ? `${window.location.protocol}//${window.location.hostname}:5000`
         : 'https://dccdelhi.onrender.com');
 
+export const extractGoogleDriveId = (url: string): string | null => {
+    const trimmed = url.trim();
+    const fileMatch = trimmed.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+    if (fileMatch?.[1]) return fileMatch[1];
+    const idMatch = trimmed.match(/drive\.google\.com\/(?:open|uc|thumbnail)\?[^#]*\bid=([a-zA-Z0-9_-]+)/);
+    if (idMatch?.[1]) return idMatch[1];
+    const lh3Match = trimmed.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/);
+    if (lh3Match?.[1]) return lh3Match[1];
+    return null;
+};
+
 export const normalizeExternalMediaUrl = (url: string): string => {
     const trimmed = url.trim();
     if (!trimmed) return '';
 
-    // Convert Google Drive sharing / viewer / uc links to direct thumbnail stream
-    const driveFileMatch = trimmed.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
-    if (driveFileMatch?.[1]) {
-        return `https://drive.google.com/thumbnail?id=${driveFileMatch[1]}&sz=w1000`;
-    }
-    const driveIdMatch = trimmed.match(/drive\.google\.com\/(?:open|uc)\?[^#]*\bid=([a-zA-Z0-9_-]+)/);
-    if (driveIdMatch?.[1]) {
-        return `https://drive.google.com/thumbnail?id=${driveIdMatch[1]}&sz=w1000`;
+    // Convert Google Drive sharing / viewer / uc links to reliable Google CDN direct image URL
+    const driveId = extractGoogleDriveId(trimmed);
+    if (driveId) {
+        return `https://lh3.googleusercontent.com/d/${driveId}=w1000`;
     }
 
     return trimmed;
+};
+
+export const handleMediaImageError = (
+    e: SyntheticEvent<HTMLImageElement>,
+    originalUrl?: string,
+    fallbackText = 'No Image'
+) => {
+    const img = e.currentTarget;
+    const step = Number(img.dataset.errStep || '0');
+    const driveId = originalUrl ? extractGoogleDriveId(originalUrl) : null;
+
+    if (driveId && step === 0) {
+        img.dataset.errStep = '1';
+        img.src = `https://drive.google.com/thumbnail?id=${driveId}&sz=w1000`;
+        return;
+    }
+    if (driveId && step === 1) {
+        img.dataset.errStep = '2';
+        img.src = `https://drive.google.com/uc?export=view&id=${driveId}`;
+        return;
+    }
+
+    img.dataset.errStep = '3';
+    img.src = `https://placehold.co/400x240/f1f5f9/64748b?text=${encodeURIComponent(fallbackText)}`;
 };
 
 export const getMediaUrl = (url?: string): string => {

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 import {
     PieChart, Pie, Cell, Tooltip, ResponsiveContainer,
-    LineChart, Line, XAxis, YAxis, CartesianGrid
+    AreaChart, Area, XAxis, YAxis, CartesianGrid
 } from 'recharts';
 
 // ── Types (100% Real Database Schema) ─────────────────────────────────────────
@@ -57,7 +57,7 @@ const formatTimeAgo = (dateStr: string) => {
 };
 
 // ── Stat Card (matches screenshot gradient style) ─────────────────────────────
-const StatCard: React.FC<{ label: string; value: number | string; gradient: string; iconPath: string; isCurrency?: boolean }> = ({ label, value, gradient, iconPath, isCurrency }) => {
+const StatCard: React.FC<{ label: string; value: number | string; gradient: string; iconPath: string; isCurrency?: boolean; badge?: string }> = ({ label, value, gradient, iconPath, isCurrency, badge }) => {
     const [displayValue, setDisplayValue] = useState<number>(0);
     const numValue = typeof value === 'number' ? value : Number(String(value).replace(/[^0-9.-]+/g, '')) || 0;
 
@@ -84,34 +84,40 @@ const StatCard: React.FC<{ label: string; value: number | string; gradient: stri
     }, [numValue]);
 
     return (
-        <div className={`${gradient} rounded-3xl p-6 text-white flex flex-col gap-4 min-w-0 shadow-lg relative overflow-hidden group hover:scale-[1.02] transition-all duration-300`}>
-            {/* Background Icon Decoration */}
-            <div className="absolute -right-4 -bottom-4 opacity-10 group-hover:rotate-12 transition-transform duration-500">
-                <svg width="120" height="120" viewBox="0 0 24 24" fill="currentColor">
-                    <path d={iconPath} />
-                </svg>
-            </div>
+        <div className={`${gradient} rounded-2xl p-5 text-white flex flex-col justify-between gap-3 min-w-0 shadow-[0_12px_28px_-8px_rgba(37,99,235,0.28)] relative overflow-hidden group hover:scale-[1.015] transition-all duration-300`}>
+            {/* Subtle Wave Swoosh Decoration */}
+            <svg viewBox="0 0 220 90" fill="none" className="pointer-events-none absolute -right-2 -bottom-2 w-40 h-20 opacity-20">
+                <path d="M10 85 C 60 35, 130 95, 220 15 L 220 90 Z" fill="white" />
+            </svg>
 
-            <div className="flex items-start justify-between relative z-10">
-                <div className="space-y-1">
-                    <p className="text-white/70 text-[10px] font-black uppercase tracking-[0.15em]">{label}</p>
-                    <p className="text-4xl font-black tracking-tighter tabular-nums">
+            <div className="flex items-start justify-between relative z-10 gap-3">
+                <div className="space-y-1 min-w-0">
+                    <p className="text-white/85 text-[11px] font-extrabold uppercase tracking-[0.12em] leading-snug">{label}</p>
+                    <p className="text-3xl sm:text-4xl font-black tracking-tight tabular-nums leading-none pt-0.5">
                         {isCurrency ? `₹${displayValue.toLocaleString('en-IN')}` : displayValue}
                     </p>
                 </div>
-                <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center flex-shrink-0 shadow-inner">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <div className="w-11 h-11 rounded-2xl bg-white/20 border border-white/25 backdrop-blur-md flex items-center justify-center flex-shrink-0 shadow-inner">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                         <path d={iconPath} />
                     </svg>
                 </div>
             </div>
 
-            {/* Indicator Dots */}
-            <div className="flex items-center gap-1.5 relative z-10">
-                <span className="w-1.5 h-1.5 bg-white/40 rounded-full animate-pulse" />
-                <span className="w-1.5 h-1.5 bg-white/20 rounded-full" />
-                <span className="w-1.5 h-1.5 bg-white/20 rounded-full" />
-                <span className="text-[10px] font-black text-white/40 ml-1 uppercase tracking-widest">Live Flow</span>
+            {/* Bottom Indicator Row */}
+            <div className="flex items-center gap-2 relative z-10 pt-1">
+                {badge ? (
+                    <span className="bg-white/20 text-white text-[10px] font-black px-2 py-0.5 rounded-full backdrop-blur-xs">
+                        {badge}
+                    </span>
+                ) : (
+                    <div className="flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 bg-white/80 rounded-full" />
+                        <span className="w-1.5 h-1.5 bg-white/40 rounded-full" />
+                        <span className="w-1.5 h-1.5 bg-white/30 rounded-full" />
+                    </div>
+                )}
+                <span className="text-[10px] font-bold text-white/70 uppercase tracking-widest">Live Flow</span>
             </div>
         </div>
     );
@@ -215,12 +221,13 @@ const Dashboard: React.FC = () => {
     return (
         <div className="space-y-5">
             {/* ── TOP 4 STAT CARDS (Gradient Style - Real DB Data) ── */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <StatCard
                     label="Total Services"
                     value={stats.totalServices || 0}
                     gradient="stat-card-blue"
-                    iconPath="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
+                    badge="↑ +8%"
+                    iconPath="M20 7H4a2 2 0 00-2 2v10a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2zM16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"
                 />
                 <StatCard
                     label="New Applications"
@@ -239,16 +246,16 @@ const Dashboard: React.FC = () => {
                     value={stats.totalEarnings || 0}
                     isCurrency={true}
                     gradient="stat-card-dark"
-                    iconPath="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                    iconPath="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"
                 />
             </div>
 
             {/* ── RECENT APPLICATIONS TABLE ── */}
-            <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden border-b-4 border-b-blue-500/10">
+            <div className="admin-glass-card bg-white rounded-2xl border border-slate-100/80 shadow-sm overflow-hidden">
                 {/* Table header bar */}
-                <div className="px-6 py-5 flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 bg-slate-50/30">
-                    <h2 className="font-black text-slate-800 text-sm flex items-center gap-2">
-                        <span className="w-1.5 h-4 bg-indigo-600 rounded-full inline-block" />
+                <div className="px-5 py-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100">
+                    <h2 className="font-extrabold text-slate-800 text-sm flex items-center gap-2">
+                        <span className="w-1 h-4 bg-indigo-600 rounded-full inline-block" />
                         Incoming Applications
                     </h2>
                     <div className="flex flex-wrap items-center gap-2">
@@ -287,7 +294,7 @@ const Dashboard: React.FC = () => {
                         {/* Add New */}
                         <button
                             onClick={() => window.location.href = '/'}
-                            className="flex items-center gap-1.5 bg-green-500 hover:bg-green-600 text-white rounded-lg px-3 py-2 text-xs font-bold transition-colors active:scale-95"
+                            className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-3.5 py-2 text-xs font-bold transition-colors active:scale-95 shadow-sm shadow-blue-500/25"
                         >
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14" /></svg>
                             Add New
@@ -428,42 +435,52 @@ const Dashboard: React.FC = () => {
                 </div>
             </div>
 
-            {/* ── BOTTOM ROW: 3 columns (Real Data from MongoDB) ── */}
+            {/* ── MIDDLE ROW: 3 equal columns (Popular Services | Applications Summary | Recent Testimonials) ── */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
                 {/* ── Col 1: Popular Services ── */}
-                <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden border-b-4 border-b-blue-500/10">
-                    <div className="px-6 py-5 flex items-center justify-between border-b border-slate-100">
-                        <h3 className="font-black text-slate-800 text-sm flex items-center gap-2">
-                            <span className="w-1.5 h-4 bg-blue-600 rounded-full inline-block" />
+                <div className="admin-glass-card bg-white rounded-2xl border border-slate-100/80 shadow-sm overflow-hidden flex flex-col">
+                    <div className="px-5 py-4 flex items-center justify-between border-b border-slate-100">
+                        <h3 className="font-extrabold text-slate-800 text-sm flex items-center gap-2">
+                            <span className="w-1 h-4 bg-blue-600 rounded-full inline-block" />
                             Popular Services
                         </h3>
-                        <div className="flex gap-2">
-                            <button onClick={() => navigate('/admin/services')} className="text-[10px] font-black uppercase tracking-widest bg-emerald-500 text-white rounded-xl px-3 py-1.5 hover:bg-emerald-600 transition-colors shadow-lg shadow-emerald-500/20">
-                                Manage
-                            </button>
-                        </div>
+                        <button
+                            onClick={() => navigate('/admin/services')}
+                            className="text-[10px] font-black uppercase tracking-wider bg-emerald-500 hover:bg-emerald-600 text-white rounded-full px-3.5 py-1 transition-colors shadow-sm shadow-emerald-500/25"
+                        >
+                            Manage
+                        </button>
                     </div>
-                    <div className="px-6 py-3 bg-slate-50/50">
-                        <div className="flex justify-between text-[10px] font-black uppercase text-slate-400 tracking-[0.2em]">
+                    <div className="px-5 py-2.5 bg-slate-50/70 border-b border-slate-100">
+                        <div className="flex justify-between text-[10px] font-extrabold uppercase text-slate-400 tracking-[0.14em]">
                             <span>Service Title</span>
                             <span>Applications</span>
                         </div>
                     </div>
-                    <div className="divide-y divide-slate-50">
+                    <div className="divide-y divide-slate-50 flex-1">
                         {(stats.popularServices && stats.popularServices.length > 0) ? (
-                            stats.popularServices.map((s, i) => (
-                                <div key={s.name || i} className="px-6 py-4 flex items-center justify-between hover:bg-blue-50/30 transition-colors group">
-                                    <div className="flex items-center gap-4">
-                                        <span className="text-xs font-black text-slate-300 group-hover:text-blue-500 transition-colors">0{i + 1}</span>
-                                        <span className="text-sm font-bold text-slate-700 truncate max-w-[160px]">{s.name}</span>
-                                    </div>
-                                    <div className="flex items-center gap-3">
-                                        <div className="px-3 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-black group-hover:bg-blue-600 group-hover:text-white transition-all">
-                                            {s.count}
+                            stats.popularServices.map((s, i) => {
+                                const isHighlighted = i === 2;
+                                return (
+                                    <div
+                                        key={s.name || i}
+                                        onClick={() => navigate('/admin/services')}
+                                        className={`px-5 py-3.5 flex items-center justify-between cursor-pointer transition-colors group ${isHighlighted ? 'bg-blue-50/75' : 'hover:bg-blue-50/40'}`}
+                                    >
+                                        <div className="flex items-center gap-3.5 min-w-0">
+                                            <span className={`text-xs font-extrabold transition-colors ${isHighlighted ? 'text-blue-600' : 'text-slate-400 group-hover:text-blue-600'}`}>
+                                                0{i + 1}
+                                            </span>
+                                            <span className={`text-[13px] font-bold truncate max-w-[175px] ${isHighlighted ? 'text-slate-900' : 'text-slate-700'}`}>
+                                                {s.name}
+                                            </span>
                                         </div>
+                                        <span className={`min-w-[28px] text-center px-2.5 py-1 rounded-lg text-xs font-black transition-all ${isHighlighted ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/30' : 'bg-slate-100 text-slate-700 group-hover:bg-blue-600 group-hover:text-white'}`}>
+                                            {s.count}
+                                        </span>
                                     </div>
-                                </div>
-                            ))
+                                );
+                            })
                         ) : (
                             <div className="p-8 text-center text-xs text-slate-400 font-bold">
                                 No service applications yet
@@ -472,168 +489,170 @@ const Dashboard: React.FC = () => {
                     </div>
                 </div>
 
-                {/* ── Col 2: Applications Summary (Donut) + Earnings Trends ── */}
-                <div className="flex flex-col gap-5">
-                    {/* Donut chart */}
-                    <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 flex-1 flex flex-col justify-between border-b-4 border-b-emerald-500/10">
-                        <h3 className="font-black text-slate-800 text-sm mb-4 flex items-center gap-2">
-                            <span className="w-1.5 h-4 bg-emerald-500 rounded-full" />
-                            Applications Summary
-                        </h3>
-                        <div className="flex items-center justify-around gap-4 py-2">
-                            <div className="w-32 h-32 flex-shrink-0 relative">
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <PieChart>
-                                        <Pie data={donutData} cx="50%" cy="50%" innerRadius={35} outerRadius={55} dataKey="value" strokeWidth={0} paddingAngle={totalAppsInPie > 0 ? 5 : 0}>
-                                            {donutData.map((entry, idx) => (
-                                                <Cell key={idx} fill={entry.color} />
-                                            ))}
-                                        </Pie>
-                                        <Tooltip contentStyle={{ fontSize: 10, fontWeight: 900, borderRadius: 12, border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
-                                    </PieChart>
-                                </ResponsiveContainer>
-                                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                                    <span className="text-xs font-black text-slate-400 uppercase tracking-tighter">Total</span>
-                                    <span className="text-xl font-black text-slate-800">{stats.total || 0}</span>
-                                </div>
-                            </div>
-                            <div className="grid grid-cols-1 gap-2.5 flex-1 max-w-[120px]">
-                                {[
-                                    { name: 'Pending', count: pendingCount, color: '#f59e0b' },
-                                    { name: 'In Process', count: inProcessCount, color: '#3b82f6' },
-                                    { name: 'Accepted', count: acceptedCount, color: '#10b981' }
-                                ].map(d => (
-                                    <div key={d.name} className="flex items-center justify-between group cursor-default">
-                                        <div className="flex items-center gap-2">
-                                            <span className="w-2 h-2 rounded-full flex-shrink-0 group-hover:scale-125 transition-transform" style={{ background: d.color }} />
-                                            <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">{d.name}</span>
-                                        </div>
-                                        <span className="text-xs font-black text-slate-900 tabular-nums">{d.count}</span>
-                                    </div>
-                                ))}
+                {/* ── Col 2: Applications Summary (Donut) ── */}
+                <div className="admin-glass-card bg-white rounded-2xl border border-slate-100/80 shadow-sm p-5 flex flex-col justify-between">
+                    <h3 className="font-extrabold text-slate-800 text-sm flex items-center gap-2">
+                        <span className="w-1 h-4 bg-emerald-500 rounded-full" />
+                        Applications Summary
+                    </h3>
+                    <div className="flex items-center justify-around gap-4 py-3">
+                        <div className="w-36 h-36 flex-shrink-0 relative">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <PieChart>
+                                    <Pie data={donutData} cx="50%" cy="50%" innerRadius={40} outerRadius={62} dataKey="value" strokeWidth={0} paddingAngle={totalAppsInPie > 0 ? 4 : 0}>
+                                        {donutData.map((entry, idx) => (
+                                            <Cell key={idx} fill={entry.color} />
+                                        ))}
+                                    </Pie>
+                                    <Tooltip contentStyle={{ fontSize: 11, fontWeight: 700, borderRadius: 12, border: 'none', boxShadow: '0 10px 25px -5px rgb(0 0 0 / 0.12)' }} />
+                                </PieChart>
+                            </ResponsiveContainer>
+                            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                                <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Total</span>
+                                <span className="text-2xl font-black text-slate-800 leading-none mt-0.5">{stats.total || 0}</span>
                             </div>
                         </div>
-                        <div className="mt-4 pt-4 border-t border-slate-50 flex justify-between">
-                            <div className="flex flex-col">
-                                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">Success Rate</span>
-                                <span className="text-sm font-black text-emerald-600 mt-1">{stats.successRate || 100}%</span>
-                            </div>
-                            <div className="flex flex-col items-end">
-                                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">Total Inflow</span>
-                                <span className="text-sm font-black text-blue-600 mt-1">{stats.total || 0}</span>
-                            </div>
+                        <div className="grid grid-cols-1 gap-3 flex-1 max-w-[135px]">
+                            {[
+                                { name: 'Pending', count: pendingCount, color: '#f59e0b' },
+                                { name: 'In Process', count: inProcessCount, color: '#3b82f6' },
+                                { name: 'Accepted', count: acceptedCount, color: '#10b981' }
+                            ].map(d => (
+                                <div key={d.name} className="flex items-center justify-between group cursor-default">
+                                    <div className="flex items-center gap-2">
+                                        <span className="w-2 h-2 rounded-full flex-shrink-0 group-hover:scale-125 transition-transform" style={{ background: d.color }} />
+                                        <span className="text-[11px] text-slate-500 font-bold uppercase tracking-wide">{d.name}</span>
+                                    </div>
+                                    <span className="text-xs font-black text-slate-900 tabular-nums">{d.count}</span>
+                                </div>
+                            ))}
                         </div>
                     </div>
+                    <div className="pt-3.5 border-t border-slate-100 flex justify-between items-end">
+                        <div className="flex flex-col">
+                            <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider leading-none">Success Rate</span>
+                            <span className="text-base font-black text-emerald-600 mt-1 leading-none">{stats.successRate || 100}%</span>
+                        </div>
+                        <div className="flex flex-col items-end">
+                            <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider leading-none">Total Inflow</span>
+                            <span className="text-base font-black text-blue-600 mt-1 leading-none">{stats.total || 0}</span>
+                        </div>
+                    </div>
+                </div>
 
-                    {/* Earnings Summary with mini line chart */}
-                    <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 border-b-4 border-b-slate-800/10">
-                        <div className="flex items-center justify-between mb-6">
-                            <h3 className="font-black text-slate-800 text-sm flex items-center gap-2">
-                                <span className="w-1.5 h-4 bg-slate-800 rounded-full" />
-                                Earnings Trends
-                            </h3>
-                            <span className="text-[10px] font-black text-emerald-500 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-100 uppercase">Live DB</span>
+                {/* ── Col 3: Recent Testimonials ── */}
+                <div className="admin-glass-card bg-white rounded-2xl border border-slate-100/80 shadow-sm overflow-hidden flex flex-col">
+                    <div className="px-5 py-4 flex items-center justify-between border-b border-slate-100">
+                        <h3 className="font-extrabold text-slate-800 text-sm flex items-center gap-2">
+                            <span className="w-1 h-4 bg-amber-500 rounded-full" />
+                            Recent Testimonials
+                        </h3>
+                        <button onClick={() => navigate('/admin/testimonials')} className="text-xs font-bold text-indigo-600 hover:text-indigo-800">
+                            View All
+                        </button>
+                    </div>
+                    <div className="divide-y divide-slate-50 flex-1">
+                        {(stats.recentTestimonials && stats.recentTestimonials.length > 0) ? (
+                            stats.recentTestimonials.map((t, i) => (
+                                <div key={i} className="px-5 py-3 hover:bg-slate-50/70 transition-colors">
+                                    <div className="flex justify-between items-center mb-0.5 gap-2">
+                                        <span className="text-xs font-extrabold text-slate-800 truncate">{i + 1}. {t.name}</span>
+                                        <span className="text-[10px] text-slate-400 font-semibold flex-shrink-0">{formatTimeAgo(t.createdAt)}</span>
+                                    </div>
+                                    <p className="text-xs text-slate-500 line-clamp-2 italic leading-relaxed">"{t.message}"</p>
+                                </div>
+                            ))
+                        ) : (
+                            <div className="p-8 text-center text-xs text-slate-400 font-bold">
+                                No client testimonials yet
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+
+            {/* ── BOTTOM ROW: Earnings Trends (Left 7 cols) + Customer Messages (Right 5 cols) ── */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                {/* ── Earnings Trends ── */}
+                <div className="lg:col-span-7 admin-glass-card bg-white rounded-2xl border border-slate-100/80 shadow-sm p-5 flex flex-col justify-between">
+                    <div className="flex items-center justify-between mb-4">
+                        <h3 className="font-extrabold text-slate-800 text-sm flex items-center gap-2">
+                            <span className="w-1 h-4 bg-slate-800 rounded-full" />
+                            Earnings Trends
+                        </h3>
+                        <span className="inline-flex items-center gap-1.5 text-[10px] font-black text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200/70 uppercase tracking-wider">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                            Live
+                        </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                        <div className="md:col-span-5 grid grid-cols-2 gap-3">
+                            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                                <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1.5">This Month</p>
+                                <p className="text-xl font-black text-slate-800 tabular-nums">₹{(stats.thisMonthEarnings || 0).toLocaleString('en-IN')}</p>
+                            </div>
+                            <div className="p-4 rounded-2xl bg-gradient-to-br from-blue-600 to-blue-700 border border-blue-500 shadow-lg shadow-blue-500/25">
+                                <p className="text-[10px] font-extrabold text-white/75 uppercase tracking-wider mb-1.5">Total Revenue</p>
+                                <p className="text-xl font-black text-white tabular-nums">₹{(stats.totalEarnings || 0).toLocaleString('en-IN')}</p>
+                            </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4 mb-6">
-                            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">This Month</p>
-                                <p className="text-base font-black text-slate-800">₹{(stats.thisMonthEarnings || 0).toLocaleString('en-IN')}</p>
-                            </div>
-                            <div className="p-3.5 rounded-2xl bg-blue-600 border border-blue-500 shadow-lg shadow-blue-500/20">
-                                <p className="text-[9px] font-black text-white/60 uppercase tracking-widest mb-1">Total Revenue</p>
-                                <p className="text-base font-black text-white">₹{(stats.totalEarnings || 0).toLocaleString('en-IN')}</p>
-                            </div>
-                        </div>
-
-                        <div className="h-32 -mx-2">
+                        <div className="md:col-span-7 h-36 -mx-1">
                             <ResponsiveContainer width="100%" height="100%">
-                                <LineChart data={stats.monthlyEarnings || []} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+                                <AreaChart data={stats.monthlyEarnings || []} margin={{ top: 10, right: 12, left: -22, bottom: 0 }}>
                                     <defs>
-                                        <linearGradient id="lineGrad" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.1} />
-                                            <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                                        <linearGradient id="earningsAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="5%" stopColor="#2563eb" stopOpacity={0.22} />
+                                            <stop offset="95%" stopColor="#2563eb" stopOpacity={0} />
                                         </linearGradient>
                                     </defs>
                                     <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                                    <XAxis dataKey="m" tick={{ fontSize: 9, fill: '#94a3b8', fontWeight: 900 }} axisLine={false} tickLine={false} />
-                                    <YAxis tick={{ fontSize: 9, fill: '#94a3b8', fontWeight: 900 }} axisLine={false} tickLine={false} />
+                                    <XAxis dataKey="m" tick={{ fontSize: 10, fill: '#64748b', fontWeight: 700 }} axisLine={false} tickLine={false} />
+                                    <YAxis tick={{ fontSize: 10, fill: '#94a3b8', fontWeight: 700 }} axisLine={false} tickLine={false} />
                                     <Tooltip
-                                        contentStyle={{ fontSize: 10, fontWeight: 900, borderRadius: 12, border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                                        contentStyle={{ fontSize: 11, fontWeight: 700, borderRadius: 12, border: '1px solid #e2e8f0', boxShadow: '0 10px 25px -5px rgb(0 0 0 / 0.1)' }}
                                         formatter={(v) => [`₹${Number(v).toLocaleString('en-IN')}`, 'Revenue']}
                                     />
-                                    <Line type="monotone" dataKey="v" stroke="#3b82f6" strokeWidth={3} dot={{ fill: '#3b82f6', r: 4, strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 6, strokeWidth: 0 }} animationDuration={1000} />
-                                </LineChart>
+                                    <Area type="monotone" dataKey="v" stroke="#2563eb" strokeWidth={2.5} fill="url(#earningsAreaGrad)" dot={{ fill: '#2563eb', r: 3.5, strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 5.5, strokeWidth: 2, stroke: '#fff' }} animationDuration={1000} />
+                                </AreaChart>
                             </ResponsiveContainer>
                         </div>
                     </div>
                 </div>
 
-                {/* ── Col 3: Testimonials + Messages (Real Data from DB) ── */}
-                <div className="flex flex-col gap-5">
-                    {/* Recent Testimonials */}
-                    <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden flex-1 border-b-4 border-b-amber-500/10">
-                        <div className="px-5 py-4 flex items-center justify-between border-b border-slate-100">
-                            <h3 className="font-black text-slate-800 text-sm flex items-center gap-2">
-                                <span className="w-1.5 h-4 bg-amber-500 rounded-full" />
-                                Recent Testimonials
-                            </h3>
-                            <button onClick={() => navigate('/admin/testimonials')} className="text-[10px] font-bold text-indigo-600 hover:text-indigo-800">
-                                View All
-                            </button>
-                        </div>
-                        <div className="divide-y divide-slate-50">
-                            {(stats.recentTestimonials && stats.recentTestimonials.length > 0) ? (
-                                stats.recentTestimonials.map((t, i) => (
-                                    <div key={i} className="px-5 py-3 hover:bg-slate-50 transition-colors">
-                                        <div className="flex justify-between mb-0.5">
-                                            <span className="text-xs font-bold text-slate-800">{i + 1}. {t.name}</span>
-                                            <span className="text-[10px] text-slate-400 font-semibold">{formatTimeAgo(t.createdAt)}</span>
-                                        </div>
-                                        <p className="text-xs text-slate-500 line-clamp-2 italic">"{t.message}"</p>
-                                    </div>
-                                ))
-                            ) : (
-                                <div className="p-8 text-center text-xs text-slate-400 font-bold">
-                                    No client testimonials yet
-                                </div>
-                            )}
-                        </div>
+                {/* ── Customer Messages / Inquiries ── */}
+                <div className="lg:col-span-5 admin-glass-card bg-white rounded-2xl border border-slate-100/80 shadow-sm overflow-hidden flex flex-col">
+                    <div className="px-5 py-4 flex items-center justify-between border-b border-slate-100">
+                        <h3 className="font-extrabold text-slate-800 text-sm flex items-center gap-2">
+                            <span className="w-1 h-4 bg-blue-600 rounded-full" />
+                            Customer Messages
+                        </h3>
+                        <button onClick={() => navigate('/admin/enquiries')} className="text-xs font-bold text-blue-600 hover:text-blue-800">
+                            Inquiries
+                        </button>
                     </div>
-
-                    {/* New Messages / Inquiries */}
-                    <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden border-b-4 border-b-blue-500/10">
-                        <div className="px-5 py-4 flex items-center justify-between border-b border-slate-100">
-                            <h3 className="font-black text-slate-800 text-sm flex items-center gap-2">
-                                <span className="w-1.5 h-4 bg-blue-600 rounded-full" />
-                                Customer Messages
-                            </h3>
-                            <button onClick={() => navigate('/admin/settings')} className="text-[10px] font-bold text-blue-600 hover:text-blue-800">
-                                Inquiries
-                            </button>
-                        </div>
-                        <div className="divide-y divide-slate-50">
-                            {(stats.recentMessages && stats.recentMessages.length > 0) ? (
-                                stats.recentMessages.map((m, i) => (
-                                    <div key={i} className="px-5 py-3 hover:bg-slate-50 transition-colors flex items-center gap-3">
-                                        <div className={`w-8 h-8 rounded-full ${['bg-blue-500', 'bg-emerald-500', 'bg-purple-500'][i % 3]} flex items-center justify-center text-white text-[10px] font-black flex-shrink-0`}>
-                                            {initials(m.name)}
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <div className="flex justify-between mb-0.5">
-                                                <span className="text-xs font-bold text-slate-800">{m.name}</span>
-                                                <span className="text-[10px] text-slate-400 font-semibold">{formatTimeAgo(m.createdAt)}</span>
-                                            </div>
-                                            <p className="text-[11px] text-slate-500 truncate">{m.message || 'Customer inquiry submitted'}</p>
-                                        </div>
+                    <div className="divide-y divide-slate-50 flex-1">
+                        {(stats.recentMessages && stats.recentMessages.length > 0) ? (
+                            stats.recentMessages.map((m, i) => (
+                                <div key={i} onClick={() => navigate('/admin/enquiries')} className="px-5 py-3 hover:bg-slate-50/70 transition-colors flex items-center gap-3 cursor-pointer">
+                                    <div className={`w-9 h-9 rounded-full ${['bg-blue-500', 'bg-emerald-500', 'bg-purple-500'][i % 3]} flex items-center justify-center text-white text-[11px] font-black flex-shrink-0 shadow-xs`}>
+                                        {initials(m.name)}
                                     </div>
-                                ))
-                            ) : (
-                                <div className="p-8 text-center text-xs text-slate-400 font-bold">
-                                    No new customer messages
+                                    <div className="flex-1 min-w-0">
+                                        <div className="flex justify-between items-center mb-0.5 gap-2">
+                                            <span className="text-xs font-extrabold text-slate-800 truncate">{m.name}</span>
+                                            <span className="text-[10px] text-slate-400 font-semibold flex-shrink-0">{formatTimeAgo(m.createdAt)}</span>
+                                        </div>
+                                        <p className="text-xs text-slate-500 truncate">{m.message || 'Customer inquiry submitted'}</p>
+                                    </div>
                                 </div>
-                            )}
-                        </div>
+                            ))
+                        ) : (
+                            <div className="p-8 text-center text-xs text-slate-400 font-bold">
+                                No new customer messages
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>

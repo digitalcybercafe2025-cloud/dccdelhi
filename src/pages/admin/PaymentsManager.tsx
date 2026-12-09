@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import api from '../../api/axios';
-import { Download, CheckCircle, Clock, CreditCard, Search, X, Copy, Check, MessageSquare, AlertCircle, ShieldCheck, ArrowUpRight, FileText, Image as ImageIcon, ExternalLink, Banknote, RefreshCw } from 'lucide-react';
+import { Download, CheckCircle, Clock, CreditCard, Search, X, Copy, Check, MessageSquare, AlertCircle, ShieldCheck, ArrowUpRight, FileText, Image as ImageIcon, ExternalLink, Banknote, RefreshCw, Layers, Eye, User, Calendar, Filter, ScanLine, XCircle } from 'lucide-react';
 
 const FILTER_TABS = [
     { key: 'all', label: 'All Payments' },
@@ -10,7 +10,7 @@ const FILTER_TABS = [
     { key: 'both', label: 'Both Submitted' },
     { key: 'verified', label: 'Verified / Paid' },
     { key: 'rejected', label: 'Rejected' },
-    { key: 'cash', label: 'Cash at Counter' },
+    { key: 'cash', label: 'Cash' },
 ];
 
 const PaymentsManager: React.FC = () => {
@@ -163,72 +163,156 @@ const PaymentsManager: React.FC = () => {
 
     const getApiUrl = () => import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000';
 
+    const renderFilterIcon = (key: string) => {
+        switch (key) {
+            case 'all': return <Layers className="w-3.5 h-3.5" />;
+            case 'pending_verification': return <Clock className="w-3.5 h-3.5" />;
+            case 'utr_only': return <ScanLine className="w-3.5 h-3.5" />;
+            case 'screenshot_only': return <ImageIcon className="w-3.5 h-3.5" />;
+            case 'both': return <Layers className="w-3.5 h-3.5" />;
+            case 'verified': return <CheckCircle className="w-3.5 h-3.5" />;
+            case 'rejected': return <XCircle className="w-3.5 h-3.5" />;
+            case 'cash': return <Banknote className="w-3.5 h-3.5" />;
+            default: return null;
+        }
+    };
+
     return (
-        <div className="space-y-6 pb-12">
-            {/* ── Summary Stats ── */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                {[
-                    { label: 'Total Volume', value: `₹${stats.total}`, icon: <CreditCard className="w-5 h-5" />, color: 'bg-indigo-600' },
-                    { label: 'Verified Flow', value: `₹${stats.paid}`, icon: <CheckCircle className="w-5 h-5" />, color: 'bg-emerald-500' },
-                    { label: 'Pending Verification', value: `₹${stats.pending}`, icon: <Clock className="w-5 h-5" />, color: 'bg-amber-500' },
-                    { label: 'Total Applications', value: pagination.total, icon: <Search className="w-5 h-5" />, color: 'bg-slate-800' }
-                ].map((s, i) => (
-                    <div key={i} className="bg-white border border-slate-100 shadow-sm rounded-[2rem] p-6 group hover:translate-y-[-4px] transition-all duration-300">
-                        <div className="flex items-center justify-between mb-4">
-                            <div className={`p-3 rounded-2xl text-white shadow-lg ${s.color} transition-transform group-hover:rotate-6`}>
-                                {s.icon}
-                            </div>
-                        </div>
-                        <p className="text-slate-400 text-[10px] font-black uppercase tracking-[0.2em] mb-1">{s.label}</p>
-                        <h3 className="text-2xl font-black text-slate-800 tracking-tight">{s.value}</h3>
-                    </div>
-                ))}
+        <div className="space-y-4 pb-12">
+            {/* ── Header ── */}
+            <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/25 shrink-0">
+                    <CreditCard className="w-5 h-5" />
+                </div>
+                <div>
+                    <h2 className="text-xl font-black text-slate-800 tracking-tight leading-tight">Payments Manager</h2>
+                    <p className="text-xs font-semibold text-slate-500 mt-0.5">Track, verify and manage customer payments</p>
+                </div>
             </div>
 
-            {/* ── Filter Tabs Bar (Module 10 Requirement) ── */}
-            <div className="bg-white border border-slate-100 shadow-sm rounded-[2rem] p-4">
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
+            {/* ── Summary Stats (4 Glass Cards with Sparklines) ── */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                {/* 1. Total Volume */}
+                <div className="admin-glass-card bg-white/95 border border-white/90 shadow-sm rounded-2xl p-4 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-11 h-11 rounded-full bg-indigo-500 text-white flex items-center justify-center shadow-sm shadow-indigo-500/25 shrink-0">
+                            <CreditCard className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0">
+                            <p className="text-slate-500 text-[11px] font-bold truncate">Total Volume</p>
+                            <h3 className="text-xl font-black text-slate-900 tracking-tight tabular-nums">₹{stats.total.toLocaleString('en-IN')}</h3>
+                        </div>
+                    </div>
+                    <svg viewBox="0 0 48 28" className="w-12 h-7 shrink-0 opacity-65">
+                        <rect x="4" y="16" width="5" height="10" rx="2" fill="#c7d2fe" />
+                        <rect x="13" y="10" width="5" height="16" rx="2" fill="#a5b4fc" />
+                        <rect x="22" y="13" width="5" height="13" rx="2" fill="#c7d2fe" />
+                        <rect x="31" y="5" width="5" height="21" rx="2" fill="#818cf8" />
+                        <rect x="40" y="8" width="5" height="18" rx="2" fill="#a5b4fc" />
+                    </svg>
+                </div>
+
+                {/* 2. Verified Flow */}
+                <div className="admin-glass-card bg-white/95 border border-white/90 shadow-sm rounded-2xl p-4 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-11 h-11 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-sm shadow-emerald-500/25 shrink-0">
+                            <CheckCircle className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0">
+                            <p className="text-slate-500 text-[11px] font-bold truncate">Verified Flow</p>
+                            <h3 className="text-xl font-black text-slate-900 tracking-tight tabular-nums">₹{stats.paid.toLocaleString('en-IN')}</h3>
+                        </div>
+                    </div>
+                    <svg viewBox="0 0 56 28" fill="none" className="w-14 h-7 shrink-0">
+                        <path d="M2 22 C12 20, 18 14, 26 16 C34 18, 42 6, 54 4" stroke="#10b981" strokeWidth="2.2" strokeLinecap="round" />
+                    </svg>
+                </div>
+
+                {/* 3. Pending Verification */}
+                <div className="admin-glass-card bg-white/95 border border-white/90 shadow-sm rounded-2xl p-4 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-11 h-11 rounded-full bg-amber-500 text-white flex items-center justify-center shadow-sm shadow-amber-500/25 shrink-0">
+                            <Clock className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0">
+                            <p className="text-slate-500 text-[11px] font-bold truncate">Pending Verification</p>
+                            <h3 className="text-xl font-black text-slate-900 tracking-tight tabular-nums">₹{stats.pending.toLocaleString('en-IN')}</h3>
+                        </div>
+                    </div>
+                    <svg viewBox="0 0 56 28" fill="none" className="w-14 h-7 shrink-0">
+                        <path d="M2 22 C14 21, 20 15, 28 17 C36 19, 44 8, 54 5" stroke="#f59e0b" strokeWidth="2.2" strokeLinecap="round" />
+                    </svg>
+                </div>
+
+                {/* 4. Total Applications */}
+                <div className="admin-glass-card bg-white/95 border border-white/90 shadow-sm rounded-2xl p-4 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-11 h-11 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-sm shadow-blue-500/25 shrink-0">
+                            <Layers className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0">
+                            <p className="text-slate-500 text-[11px] font-bold truncate">Total Applications</p>
+                            <h3 className="text-xl font-black text-slate-900 tracking-tight tabular-nums">{pagination.total}</h3>
+                        </div>
+                    </div>
+                    <svg viewBox="0 0 48 28" className="w-12 h-7 shrink-0 opacity-70">
+                        <rect x="4" y="18" width="5" height="8" rx="2" fill="#bfdbfe" />
+                        <rect x="13" y="14" width="5" height="12" rx="2" fill="#93c5fd" />
+                        <rect x="22" y="10" width="5" height="16" rx="2" fill="#60a5fa" />
+                        <rect x="31" y="6" width="5" height="20" rx="2" fill="#3b82f6" />
+                        <rect x="40" y="9" width="5" height="17" rx="2" fill="#93c5fd" />
+                    </svg>
+                </div>
+            </div>
+
+            {/* ── Filter Tabs Bar ── */}
+            <div className="admin-glass-card bg-white/90 border border-white/90 shadow-sm rounded-2xl p-2">
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-thin">
                     {FILTER_TABS.map(tab => (
                         <button
                             key={tab.key}
                             onClick={() => setStatusFilter(tab.key)}
-                            className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
+                            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5 ${
                                 statusFilter === tab.key
-                                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
-                                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                                    ? 'bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-md shadow-blue-500/25'
+                                    : 'bg-white/90 border border-slate-200/80 text-slate-600 hover:text-blue-600 hover:border-blue-200'
                             }`}
                         >
-                            {tab.label}
+                            {renderFilterIcon(tab.key)}
+                            <span>{tab.label}</span>
                         </button>
                     ))}
                 </div>
             </div>
 
             {/* ── Search & Secondary Filters ── */}
-            <div className="bg-white border border-slate-100 shadow-sm rounded-[2rem] p-6">
-                <div className="flex flex-col lg:flex-row gap-4">
-                    <div className="relative flex-1">
+            <div className="admin-glass-card bg-white/90 border border-white/90 shadow-sm rounded-2xl p-3">
+                <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
+                    <div className="relative flex-1 flex items-center bg-slate-50/90 border border-slate-200/80 rounded-full px-4 py-2 focus-within:bg-white focus-within:border-blue-400 transition-colors">
+                        <Search className="text-slate-400 w-4 h-4 mr-2.5 shrink-0" />
                         <input
                             value={search}
                             onChange={e => setSearch(e.target.value)}
                             placeholder="Find tracking ID, customer name, mobile, or UTR..."
-                            className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-slate-50 border-none text-slate-800 placeholder:text-slate-400 text-sm font-bold outline-none ring-2 ring-transparent focus:ring-blue-500/20 transition-all font-mono"
+                            className="w-full bg-transparent text-slate-800 placeholder:text-slate-400 text-xs sm:text-sm font-semibold outline-none"
                         />
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                        <select
-                            value={methodFilter}
-                            onChange={e => setMethodFilter(e.target.value)}
-                            className="px-4 py-3.5 rounded-2xl bg-slate-50 border-none text-slate-600 text-xs font-black uppercase tracking-widest outline-none ring-2 ring-transparent focus:ring-blue-500/20 transition-all appearance-none min-w-[140px]"
-                        >
-                            <option value="all">All Methods</option>
-                            <option value="upi">UPI Payment</option>
-                            <option value="cash">Cash at Counter</option>
-                        </select>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        <div className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold">
+                            <Filter className="w-3.5 h-3.5 text-slate-500" />
+                            <select
+                                value={methodFilter}
+                                onChange={e => setMethodFilter(e.target.value)}
+                                className="bg-transparent outline-none cursor-pointer pr-2"
+                            >
+                                <option value="all">All Methods</option>
+                                <option value="upi">UPI Payment</option>
+                                <option value="cash">Cash at Counter</option>
+                            </select>
+                        </div>
                         <button
                             onClick={handleExport}
-                            className="px-6 py-3.5 bg-slate-800 hover:bg-black text-white rounded-2xl font-black text-[10px] uppercase tracking-widest transition-all shadow-lg active:scale-95 flex items-center gap-2"
+                            className="px-4 py-2 bg-[#1e293b] hover:bg-black text-white rounded-xl font-bold text-xs transition-all shadow-sm active:scale-95 flex items-center gap-2 cursor-pointer"
                         >
                             <Download className="w-3.5 h-3.5" />
                             Export CSV
@@ -238,22 +322,22 @@ const PaymentsManager: React.FC = () => {
             </div>
 
             {/* ── Payment Records Table ── */}
-            <div className="bg-white border border-slate-100 shadow-xl shadow-slate-200/20 rounded-[2rem] overflow-hidden">
+            <div className="admin-glass-card bg-white/95 border border-white/90 shadow-sm rounded-2xl overflow-hidden">
                 {loading ? (
                     <div className="flex items-center justify-center h-64">
                         <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left">
-                            <thead className="bg-slate-50/50">
+                        <table className="w-full text-left border-collapse">
+                            <thead className="bg-slate-50/70 border-b border-slate-100">
                                 <tr>
                                     {['Tracking ID', 'Customer & Service', 'Amount', 'Method & Evidence', 'Payment Status', 'Action'].map(h => (
-                                        <th key={h} className="px-6 py-5 text-[10px] font-black uppercase text-slate-400 tracking-[0.2em] whitespace-nowrap">{h}</th>
+                                        <th key={h} className="px-5 py-3.5 text-[10px] font-extrabold uppercase text-slate-500 tracking-wider whitespace-nowrap">{h}</th>
                                     ))}
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-50">
+                            <tbody className="divide-y divide-slate-100/80">
                                 {payments.map(pay => {
                                     const statusUpper = String(pay.paymentStatus || pay.status || '').toUpperCase();
                                     const isPaid = statusUpper === 'PAID';
@@ -262,69 +346,82 @@ const PaymentsManager: React.FC = () => {
 
                                     const rawDate = pay.paymentDate || pay.createdAt;
                                     const dateObj = rawDate ? new Date(rawDate) : null;
-                                    const dateStr = dateObj && !isNaN(dateObj.getTime()) ? dateObj.toLocaleDateString('en-GB') : 'Recent';
+                                    const dateStr = dateObj && !isNaN(dateObj.getTime())
+                                        ? dateObj.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                                        : 'Recent';
 
                                     return (
-                                        <tr key={pay._id} className="group hover:bg-slate-50/80 transition-all duration-300">
-                                            <td className="px-6 py-5 whitespace-nowrap">
+                                        <tr key={pay._id} className="group hover:bg-blue-50/30 transition-colors">
+                                            <td className="px-5 py-3.5 whitespace-nowrap">
                                                 <div className="flex items-center gap-3">
-                                                    <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center font-black text-[10px] font-mono">
+                                                    <div className="px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-600 font-black text-[11px] font-mono">
                                                         {isCash ? 'CSH' : 'UPI'}
                                                     </div>
                                                     <div>
-                                                        <p className="font-mono text-[11px] font-black text-slate-800 tracking-tighter truncate max-w-[130px]">
+                                                        <p className="font-mono text-xs font-extrabold text-slate-800 truncate max-w-[150px]">
                                                             {pay.applicationId || pay.trackingId || 'N/A'}
                                                         </p>
-                                                        <p className="text-slate-400 text-[9px] font-black uppercase tracking-widest mt-0.5">{dateStr}</p>
+                                                        <p className="text-slate-400 text-[11px] font-semibold flex items-center gap-1 mt-0.5">
+                                                            <Calendar className="w-3 h-3" />
+                                                            {dateStr}
+                                                        </p>
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-5">
+                                            <td className="px-5 py-3.5">
                                                 <div className="flex flex-col">
-                                                    <p className="font-black text-slate-800 text-xs uppercase tracking-tight">{pay.serviceName || 'Service'}</p>
-                                                    <div className="flex items-center gap-1.5 mt-1">
-                                                        <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
-                                                        <p className="text-slate-600 text-[11px] font-bold truncate max-w-[160px]">{pay.userName}</p>
+                                                    <p className="font-extrabold text-slate-800 text-xs uppercase tracking-tight">{pay.serviceName || 'Service'}</p>
+                                                    <div className="flex items-center gap-1.5 mt-1 text-slate-600">
+                                                        <User className="w-3 h-3 text-blue-500 shrink-0" />
+                                                        <p className="text-xs font-semibold truncate max-w-[160px]">{pay.userName}</p>
                                                         {pay.userMobile && (
-                                                            <span className="text-[10px] font-mono text-slate-400">({pay.userMobile})</span>
+                                                            <span className="text-[11px] font-mono text-slate-400">({pay.userMobile})</span>
                                                         )}
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-5 whitespace-nowrap">
-                                                <span className="text-base font-black text-slate-800">₹{pay.amount}</span>
+                                            <td className="px-5 py-3.5 whitespace-nowrap">
+                                                <span className="inline-block px-3 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-black tabular-nums">
+                                                    ₹{pay.amount}
+                                                </span>
                                             </td>
-                                            <td className="px-6 py-5">
+                                            <td className="px-5 py-3.5">
                                                 <div className="flex flex-col gap-1">
-                                                    <div className="flex items-center gap-1.5">
-                                                        <span className="text-xs font-black text-slate-800 uppercase tracking-wider">
+                                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                                        {isCash ? (
+                                                            <Banknote className="w-3.5 h-3.5 text-slate-500" />
+                                                        ) : (
+                                                            <CreditCard className="w-3.5 h-3.5 text-indigo-500" />
+                                                        )}
+                                                        <span className="text-xs font-bold text-slate-800">
                                                             {isCash ? 'Cash at Counter' : 'UPI Payment'}
                                                         </span>
                                                         {pay.screenshotUrl && (
-                                                            <span className="px-1.5 py-0.5 bg-blue-100 text-blue-700 text-[9px] font-black rounded uppercase">
+                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-100 text-[10px] font-bold rounded-md">
+                                                                <ImageIcon className="w-3 h-3" />
                                                                 Screenshot
                                                             </span>
                                                         )}
                                                     </div>
                                                     {!isCash && pay.transactionId && !pay.transactionId.startsWith('UPI-SS-') && (
-                                                        <span className="text-[11px] font-mono font-bold text-blue-700 uppercase truncate max-w-[150px] bg-blue-50/70 px-2 py-0.5 rounded-md inline-block">
+                                                        <span className="text-[11px] font-mono font-bold text-blue-700 truncate max-w-[170px] bg-blue-50/80 px-2 py-0.5 rounded-md inline-block w-fit">
                                                             {pay.transactionId}
                                                         </span>
                                                     )}
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-5 whitespace-nowrap">
-                                                <span className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest border-2 inline-flex items-center gap-1.5 ${
+                                            <td className="px-5 py-3.5 whitespace-nowrap">
+                                                <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wide border inline-flex items-center gap-1.5 ${
                                                     isPaid
-                                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200/70'
                                                         : isRejected
-                                                            ? 'bg-red-50 text-red-700 border-red-200'
+                                                            ? 'bg-rose-50 text-rose-700 border-rose-200/70'
                                                             : isCash
-                                                                ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                                                : 'bg-blue-50 text-blue-700 border-blue-200'
+                                                                ? 'bg-amber-50 text-amber-800 border-amber-200/70'
+                                                                : 'bg-blue-50 text-blue-700 border-blue-200/70'
                                                 }`}>
                                                     <span className={`w-1.5 h-1.5 rounded-full ${
-                                                        isPaid ? 'bg-emerald-500' : isRejected ? 'bg-red-500' : 'bg-amber-500 animate-pulse'
+                                                        isPaid ? 'bg-emerald-500' : isRejected ? 'bg-rose-500' : 'bg-amber-500 animate-pulse'
                                                     }`} />
                                                     {isPaid
                                                         ? 'Verified'
@@ -335,15 +432,16 @@ const PaymentsManager: React.FC = () => {
                                                                 : 'Pending'}
                                                 </span>
                                             </td>
-                                            <td className="px-6 py-5 whitespace-nowrap">
+                                            <td className="px-5 py-3.5 whitespace-nowrap">
                                                 <button
                                                     onClick={() => openVerifyModal(pay)}
-                                                    className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-1.5 cursor-pointer ${
+                                                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer ${
                                                         isPaid
-                                                            ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                                                            : 'bg-blue-600 text-white hover:bg-blue-700 shadow-md shadow-blue-500/20 active:scale-95'
+                                                            ? 'bg-white hover:bg-blue-600 text-slate-700 hover:text-white border border-slate-200 hover:border-blue-600 shadow-2xs'
+                                                            : 'bg-blue-600 text-white hover:bg-blue-700 shadow-sm shadow-blue-500/20 active:scale-95'
                                                     }`}
                                                 >
+                                                    <Eye className="w-3.5 h-3.5" />
                                                     {isPaid ? 'View Evidence' : 'Review & Verify'}
                                                 </button>
                                             </td>

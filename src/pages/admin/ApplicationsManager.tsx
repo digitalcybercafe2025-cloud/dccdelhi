@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api, { getMediaUrl } from '../../api/axios';
 import { SERVICES } from '../../../constants';
-import { Download, Eye, X, Trash2, AlertTriangle, Check, Loader2, Search, LayoutGrid, List, Settings, Plus, RefreshCw, FileText, Calendar, Package } from 'lucide-react';
+import { Download, Eye, X, Trash2, AlertTriangle, Check, Loader2, Search, LayoutGrid, List, Settings, Plus, RefreshCw, FileText, Calendar, Package, Layers, Phone } from 'lucide-react';
 import { OtherServiceOrdersTab } from './OtherServiceOrdersTab';
 
 // ── Status badge tokens matching Dashboard ────────────────────────────────────
@@ -20,6 +20,15 @@ const STATUS_LABELS: Record<string, string> = {
     verifying: 'Verifying',
     completed: 'Completed',
     rejected: 'Rejected'
+};
+
+const getAppInitials = (name?: string) =>
+    name ? name.split(' ').map(p => p[0]).join('').toUpperCase().slice(0, 2) : 'AP';
+
+const getAppAvatarColor = (name?: string) => {
+    const colors = ['bg-purple-500', 'bg-teal-500', 'bg-blue-500', 'bg-indigo-500', 'bg-emerald-500', 'bg-rose-500'];
+    const idx = (name?.charCodeAt(0) || 0) % colors.length;
+    return colors[idx];
 };
 
 const getCleanDocName = (doc: any, index: number) => {
@@ -403,25 +412,26 @@ const ApplicationsManager: React.FC = () => {
     return (
         <div className="space-y-4 animate-in fade-in duration-300">
             {/* Compact Sub-Tab Switcher: Service Applications vs Other Service Orders */}
-            <div className="inline-flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-100 shadow-sm">
+            <div className="inline-flex items-center gap-2">
                 <button
                     type="button"
                     onClick={() => setActiveAppTab('service_apps')}
-                    className={`px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                    className={`px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 transition-all cursor-pointer ${
                         activeAppTab === 'service_apps'
-                            ? 'bg-blue-600 text-white shadow-sm'
-                            : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+                            ? 'bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-md shadow-blue-500/25'
+                            : 'bg-white/90 text-slate-600 border border-slate-200/80 hover:text-slate-800 hover:bg-white'
                     }`}
                 >
-                    Service Applications
+                    <Layers size={14} />
+                    <span>Service Applications</span>
                 </button>
                 <button
                     type="button"
                     onClick={() => setActiveAppTab('other_orders')}
-                    className={`px-4 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${
+                    className={`px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 transition-all cursor-pointer ${
                         activeAppTab === 'other_orders'
-                            ? 'bg-gradient-to-r from-blue-600 to-pink-500 text-white shadow-sm'
-                            : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+                            ? 'bg-gradient-to-r from-blue-600 to-pink-500 text-white shadow-md shadow-blue-500/25'
+                            : 'bg-white/90 text-slate-600 border border-slate-200/80 hover:text-slate-800 hover:bg-white'
                     }`}
                 >
                     <Package size={14} />
@@ -433,11 +443,12 @@ const ApplicationsManager: React.FC = () => {
                 <OtherServiceOrdersTab />
             ) : (
                 <>
-            {/* ── Top Toolbar (Matching exact reference screenshot layout) ── */}
-            <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between bg-white p-4 sm:p-5 rounded-3xl border border-slate-100 shadow-sm transition-all duration-300">
-                {/* Left: Search input with Search Icon on the right side */}
+            {/* ── Top Toolbar (Matching screenshot layout) ── */}
+            <div className="admin-glass-card flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between bg-white/90 p-3.5 rounded-2xl border border-white/80 shadow-sm transition-all duration-300">
+                {/* Left: Search input */}
                 <div className="flex flex-1 items-center gap-3">
-                    <form onSubmit={handleSearch} className="relative flex-1 max-w-sm">
+                    <form onSubmit={handleSearch} className="relative flex-1 max-w-sm flex items-center bg-slate-50/90 border border-slate-200/80 rounded-full px-3.5 py-2 focus-within:bg-white focus-within:border-blue-400 transition-colors">
+                        <Search size={15} className="text-slate-400 mr-2 shrink-0" />
                         <input
                             value={searchInput}
                             onChange={e => {
@@ -445,26 +456,22 @@ const ApplicationsManager: React.FC = () => {
                                 if (!e.target.value.trim()) setSearch('');
                             }}
                             placeholder="Search applications..."
-                            className="w-full pl-4 pr-10 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 placeholder:text-slate-400 text-sm font-bold outline-none focus:border-blue-400 transition-colors shadow-sm"
+                            className="w-full bg-transparent text-slate-700 placeholder:text-slate-400 text-xs sm:text-sm font-semibold outline-none"
                         />
-                        <button
-                            type="submit"
-                            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600 transition-colors cursor-pointer"
-                            title="Search"
-                        >
-                            <Search size={16} />
-                        </button>
+                        <kbd className="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-500 ml-2 shrink-0">
+                            Ctrl + K
+                        </kbd>
                     </form>
                 </div>
 
-                {/* Right controls: [ Grid | List ] toggle -> [ ⚙ SETTINGS ] -> [ + NEW APPLICATION ] */}
+                {/* Right controls: [ Grid | List ] toggle -> [ ⚙ Settings ] -> [ + New Application ] */}
                 <div className="flex items-center gap-2.5 flex-wrap">
                     {/* 1. View Toggle */}
-                    <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/70">
+                    <div className="flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/70">
                         <button
                             type="button"
                             onClick={() => setViewMode('grid')}
-                            className={`p-2 rounded-lg transition-all ${viewMode === 'grid' ? 'bg-white shadow-sm text-blue-600 font-bold' : 'text-slate-400 hover:text-slate-700'}`}
+                            className={`p-2 rounded-lg transition-all ${viewMode === 'grid' ? 'bg-blue-600 shadow-sm text-white' : 'text-slate-500 hover:text-slate-800'}`}
                             title="Grid View"
                         >
                             <LayoutGrid size={16} />
@@ -472,7 +479,7 @@ const ApplicationsManager: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => setViewMode('list')}
-                            className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-white shadow-sm text-blue-600 font-bold' : 'text-slate-400 hover:text-slate-700'}`}
+                            className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-blue-600 shadow-sm text-white' : 'text-slate-500 hover:text-slate-800'}`}
                             title="List View"
                         >
                             <List size={16} />
@@ -483,38 +490,38 @@ const ApplicationsManager: React.FC = () => {
                     <button
                         type="button"
                         onClick={() => setShowSettingsModal(true)}
-                        className="flex items-center gap-2 px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200/80 text-slate-700 rounded-xl font-bold text-xs uppercase tracking-wider transition-all border border-slate-200 active:scale-95"
+                        className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 rounded-xl font-bold text-xs transition-all border border-slate-200/90 shadow-2xs active:scale-95"
                         title="Application Settings"
                     >
-                        <Settings size={15} className="text-slate-500" />
-                        <span className="hidden sm:inline">Settings</span>
+                        <Settings size={15} className="text-slate-600" />
+                        <span>Settings</span>
                     </button>
 
                     {/* 3. New Application Button */}
                     <button
                         type="button"
                         onClick={() => setShowNewAppModal(true)}
-                        className="flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-black text-xs uppercase tracking-widest transition-all shadow-md shadow-blue-500/25 active:scale-95"
+                        className="flex items-center justify-center gap-1.5 px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 text-white rounded-xl font-bold text-xs transition-all shadow-md shadow-blue-500/25 active:scale-95"
                     >
-                        <Plus size={15} strokeWidth={3} />
+                        <Plus size={15} strokeWidth={2.8} />
                         <span>New Application</span>
                     </button>
                 </div>
             </div>
 
-            {/* ── Compact Single-Row Filter Bar: [Status Flow] [All Services] (DD-MM-YYYY [📅] TO(GREEN) DD-MM-YYYY [📅]) ── */}
-            <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-2.5 sm:p-3 flex items-center justify-between gap-2 overflow-x-auto">
-                <div className="flex items-center gap-2 shrink-0">
+            {/* ── Compact Single-Row Filter Bar ── */}
+            <div className="admin-glass-card bg-white/90 border border-white/80 shadow-sm rounded-2xl p-2.5 sm:px-3.5 flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex flex-wrap items-center gap-2">
                     {/* 1. Status Flow Pills */}
-                    <div className="flex items-center gap-1 shrink-0">
-                        <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider shrink-0 mr-0.5">STATUS:</span>
+                    <div className="flex flex-wrap items-center gap-1">
+                        <span className="text-[11px] font-bold text-slate-500 mr-1">Status:</span>
                         {STATUSES.map(s => (
                             <button
                                 key={s}
                                 onClick={() => setStatusFilter(s)}
-                                className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all border shrink-0 cursor-pointer ${statusFilter === s
+                                className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all border cursor-pointer ${statusFilter === s
                                     ? 'bg-blue-600 border-blue-600 text-white shadow-sm shadow-blue-500/20'
-                                    : 'bg-white border-slate-200 text-slate-600 hover:border-blue-200 hover:text-blue-600'
+                                    : 'bg-white border-slate-200 text-slate-600 hover:border-blue-300 hover:text-blue-600'
                                     }`}
                             >
                                 {s === 'all' ? 'All Flow' : STATUS_LABELS[s] || s}
@@ -523,13 +530,13 @@ const ApplicationsManager: React.FC = () => {
                     </div>
 
                     {/* Vertical Divider */}
-                    <div className="w-[1px] h-5 bg-slate-200 shrink-0 mx-0.5" />
+                    <div className="hidden sm:block w-[1px] h-5 bg-slate-200 mx-0.5" />
 
                     {/* 2. Compact All Services Dropdown */}
                     <select
                         value={serviceFilter}
                         onChange={e => setServiceFilter(e.target.value)}
-                        className="w-[110px] sm:w-[125px] px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 text-[11px] font-bold outline-none focus:border-blue-400 transition-all cursor-pointer shrink-0 truncate"
+                        className="w-[130px] px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold outline-none focus:border-blue-400 transition-all cursor-pointer truncate"
                         title="Filter by service"
                     >
                         <option value="all">All Services</option>
@@ -538,29 +545,24 @@ const ApplicationsManager: React.FC = () => {
                         ))}
                     </select>
 
-                    {/* 3. Compact Date Range: DD-MM-YYYY TO(GREEN) DD-MM-YYYY */}
-                    <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 shrink-0">
-                        {/* Start Date */}
+                    {/* 3. Compact Date Range: DD-MM-YYYY TO DD-MM-YYYY */}
+                    <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-xl px-2.5 py-1">
                         <input
                             type="date"
                             value={startDate}
                             onChange={e => setStartDate(e.target.value)}
-                            className="w-[92px] sm:w-[98px] bg-transparent border-none text-slate-700 text-[10px] sm:text-[11px] font-bold outline-none cursor-pointer"
-                            title="Start Date (DD-MM-YYYY)"
+                            className="w-[100px] bg-transparent border-none text-slate-700 text-[11px] font-bold outline-none cursor-pointer"
+                            title="Start Date"
                         />
-
-                        {/* TO in GREEN COLOR */}
-                        <span className="text-[10px] font-black uppercase text-emerald-600 px-0.5 tracking-wider shrink-0 select-none">
-                            TO
+                        <span className="text-[10px] font-black uppercase text-emerald-600 px-0.5 tracking-wider select-none">
+                            To
                         </span>
-
-                        {/* End Date */}
                         <input
                             type="date"
                             value={endDate}
                             onChange={e => setEndDate(e.target.value)}
-                            className="w-[92px] sm:w-[98px] bg-transparent border-none text-slate-700 text-[10px] sm:text-[11px] font-bold outline-none cursor-pointer"
-                            title="End Date (DD-MM-YYYY)"
+                            className="w-[100px] bg-transparent border-none text-slate-700 text-[11px] font-bold outline-none cursor-pointer"
+                            title="End Date"
                         />
                     </div>
 
@@ -568,7 +570,7 @@ const ApplicationsManager: React.FC = () => {
                         <button
                             type="button"
                             onClick={clearFilters}
-                            className="p-1 bg-red-50 hover:bg-red-100 rounded-lg text-red-500 transition-all shrink-0 cursor-pointer"
+                            className="p-1.5 bg-red-50 hover:bg-red-100 rounded-xl text-red-500 transition-all cursor-pointer"
                             title="Clear all filters"
                         >
                             <X className="w-3.5 h-3.5" />
@@ -576,7 +578,7 @@ const ApplicationsManager: React.FC = () => {
                     )}
                 </div>
 
-                <div className="text-[10px] font-bold text-slate-400 whitespace-nowrap shrink-0 ml-auto">
+                <div className="text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-200/70 px-3 py-1 rounded-full whitespace-nowrap ml-auto">
                     {pagination.total} Applications Total
                 </div>
             </div>
@@ -596,51 +598,66 @@ const ApplicationsManager: React.FC = () => {
 
             {/* ── Content View: Grid or List (Table) ── */}
             {loading ? (
-                <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-12 flex flex-col items-center justify-center">
+                <div className="admin-glass-card bg-white/95 border border-slate-100 shadow-sm rounded-2xl p-12 flex flex-col items-center justify-center">
                     <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
                     <p className="mt-3 text-[10px] font-black text-slate-400 uppercase tracking-widest animate-pulse">Loading Applications...</p>
                 </div>
             ) : viewMode === 'grid' ? (
-                /* ── GRID VIEW ── */
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                /* ── GRID VIEW (Matching Screenshot 1) ── */
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                     {applications.map(app => {
                         const canDelete = app.status === 'completed' || app.status === 'rejected';
+                        const name = app.userDetails?.fullName || 'Applicant';
                         return (
                             <div
                                 key={app._id}
-                                className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 hover:shadow-lg transition-all duration-300 flex flex-col justify-between group"
+                                className="admin-glass-card bg-white/95 border border-slate-100 shadow-sm rounded-2xl p-4 hover:shadow-lg transition-all duration-300 flex flex-col justify-between group"
                             >
                                 <div>
-                                    {/* Top Bar: Tracking ID + Status */}
-                                    <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
-                                        <div className="flex items-center gap-2">
-                                            <span className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 font-mono font-black text-[10px] flex items-center justify-center">
-                                                #{app.trackingId?.slice(-4)}
+                                    {/* Top Bar: #Code + Tracking ID + Date + Status */}
+                                    <div className="flex items-start justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
+                                        <div className="flex items-center gap-2 min-w-0">
+                                            <span className="px-2 py-1 rounded-lg bg-blue-50 text-blue-600 font-mono font-black text-[11px] shrink-0">
+                                                #{app.trackingId?.slice(-3) || 'APP'}
                                             </span>
-                                            <div>
-                                                <p className="font-mono text-xs font-black text-slate-800">{app.trackingId}</p>
-                                                <p className="text-[10px] text-slate-400 font-bold">{new Date(app.createdAt).toLocaleDateString('en-GB')}</p>
+                                            <div className="min-w-0">
+                                                <p className="font-mono text-xs font-extrabold text-slate-800 truncate">{app.trackingId}</p>
+                                                <p className="text-[11px] text-slate-400 font-semibold flex items-center gap-1 mt-0.5">
+                                                    <Calendar size={11} className="shrink-0" />
+                                                    {new Date(app.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                                                </p>
                                             </div>
                                         </div>
-                                        <span className={`px-2.5 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider border inline-flex items-center gap-1.5 ${STATUS_STYLES[app.status] || 'bg-slate-50 text-slate-400 border-slate-200'}`}>
+                                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wide border inline-flex items-center gap-1.5 shrink-0 ${STATUS_STYLES[app.status] || 'bg-slate-50 text-slate-400 border-slate-200'}`}>
                                             <span className={`w-1.5 h-1.5 rounded-full ${app.status === 'completed' ? 'bg-emerald-500' : 'bg-current'}`} />
                                             {STATUS_LABELS[app.status] || app.status}
                                         </span>
                                     </div>
 
-                                    {/* Applicant Details */}
-                                    <div className="space-y-1 mb-4">
-                                        <h4 className="font-black text-slate-900 text-sm leading-snug">{app.userDetails?.fullName}</h4>
-                                        <p className="text-[11px] text-blue-600 font-bold">{app.serviceName}</p>
-                                        <p className="text-[11px] text-slate-400 font-medium">📞 {app.userDetails?.mobile || 'No mobile'}</p>
+                                    {/* Applicant Details with Initials Avatar */}
+                                    <div className="flex items-center gap-3 mb-3.5">
+                                        <div className={`w-10 h-10 rounded-full ${getAppAvatarColor(name)} flex items-center justify-center text-white text-xs font-black shrink-0 shadow-xs`}>
+                                            {getAppInitials(name)}
+                                        </div>
+                                        <div className="min-w-0">
+                                            <h4 className="font-extrabold text-slate-900 text-sm leading-snug truncate">{name}</h4>
+                                            <p className="text-xs text-blue-600 font-bold truncate">{app.serviceName}</p>
+                                            <p className="text-[11px] text-slate-500 font-semibold flex items-center gap-1 mt-0.5">
+                                                <Phone size={11} className="text-pink-500 shrink-0" />
+                                                {app.userDetails?.mobile || 'No mobile'}
+                                            </p>
+                                        </div>
                                     </div>
 
-                                    {/* Payment details pill */}
-                                    <div className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl mb-4">
-                                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Fee & Payment</span>
+                                    {/* Fee & Payment Pill */}
+                                    <div className="flex items-center justify-between px-3 py-2 bg-slate-50/90 border border-slate-100 rounded-xl mb-3.5">
+                                        <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                                            <Layers size={12} className="text-slate-400" />
+                                            Fee &amp; Payment
+                                        </span>
                                         <div className="flex items-center gap-1.5">
-                                            <span className="font-black text-slate-800 text-xs">₹{app.paymentDetails?.amount || 0}</span>
-                                            <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${app.paymentDetails?.paymentStatus === 'Paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
+                                            <span className="font-black text-slate-900 text-sm tabular-nums">₹{app.paymentDetails?.amount || 0}</span>
+                                            <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md ${app.paymentDetails?.paymentStatus === 'Paid' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-600'}`}>
                                                 {app.paymentDetails?.paymentStatus || 'Incomplete'}
                                             </span>
                                         </div>
@@ -648,23 +665,24 @@ const ApplicationsManager: React.FC = () => {
                                 </div>
 
                                 {/* Card Actions */}
-                                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                                <div className="flex items-center justify-between gap-2">
                                     <button
                                         onClick={() => { setSelected(app); setStatusNote(app.rejectionReason || ''); }}
-                                        className="flex-1 py-2 bg-slate-800 hover:bg-blue-600 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-sm active:scale-95 text-center cursor-pointer"
+                                        className="flex-1 py-2.5 bg-[#1e293b] hover:bg-blue-600 text-white rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all shadow-sm active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
                                     >
+                                        <Eye size={14} />
                                         Review Focus
                                     </button>
                                     {canDelete ? (
                                         <button
                                             onClick={() => openDeleteAppModal(app)}
-                                            className="p-2 bg-red-50 hover:bg-red-600 text-red-500 hover:text-white rounded-xl transition-all cursor-pointer shrink-0"
+                                            className="w-9 h-9 bg-rose-50 hover:bg-rose-500 text-rose-500 hover:text-white rounded-xl flex items-center justify-center transition-all cursor-pointer shrink-0"
                                             title="Delete Application"
                                         >
                                             <Trash2 className="w-4 h-4" />
                                         </button>
                                     ) : (
-                                        <div className="w-8 h-8 shrink-0 pointer-events-none" aria-hidden="true" />
+                                        <div className="w-9 h-9 shrink-0 pointer-events-none" aria-hidden="true" />
                                     )}
                                 </div>
                             </div>
@@ -678,69 +696,85 @@ const ApplicationsManager: React.FC = () => {
                     )}
                 </div>
             ) : (
-                /* ── LIST VIEW (COMPACT TABLE) ── */
-                <div className="bg-white border border-slate-100 shadow-sm rounded-2xl overflow-hidden">
+                /* ── LIST VIEW (Matching Screenshot 2) ── */
+                <div className="admin-glass-card bg-white/95 border border-slate-100 shadow-sm rounded-2xl overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse">
-                            <thead className="bg-slate-50/60 border-b border-slate-100 text-[9px] font-black uppercase text-slate-400 tracking-wider">
+                            <thead className="bg-slate-50/70 border-b border-slate-100 text-[10px] font-extrabold uppercase text-slate-500 tracking-wider">
                                 <tr>
-                                    <th className="py-2.5 px-3.5">Identification</th>
-                                    <th className="py-2.5 px-3">Applicant & Service</th>
-                                    <th className="py-2.5 px-3">Payment</th>
-                                    <th className="py-2.5 px-3">Flow Status</th>
-                                    <th className="py-2.5 px-3.5 text-right">Actions</th>
+                                    <th className="py-3.5 px-5">Identification</th>
+                                    <th className="py-3.5 px-4">Applicant &amp; Service</th>
+                                    <th className="py-3.5 px-4">Payment</th>
+                                    <th className="py-3.5 px-4">Flow Status</th>
+                                    <th className="py-3.5 px-5 text-right">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-50 text-xs">
+                            <tbody className="divide-y divide-slate-100/80 text-xs">
                                 {applications.map(app => {
                                     const canDelete = app.status === 'completed' || app.status === 'rejected';
+                                    const name = app.userDetails?.fullName || 'Applicant';
                                     return (
-                                        <tr key={app._id} className="hover:bg-slate-50/60 transition-colors">
-                                            <td className="py-2.5 px-3.5 whitespace-nowrap">
-                                                <div className="flex items-center gap-2">
-                                                    <span className="w-7 h-7 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600 font-mono font-black text-[10px]">
-                                                        #{app.trackingId?.slice(-4)}
+                                        <tr key={app._id} className="hover:bg-blue-50/30 transition-colors">
+                                            <td className="py-3.5 px-5 whitespace-nowrap">
+                                                <div className="flex items-center gap-2.5">
+                                                    <span className="px-2 py-1 rounded-lg bg-blue-50 text-blue-600 font-mono font-black text-[11px]">
+                                                        #{app.trackingId?.slice(-3) || 'APP'}
                                                     </span>
                                                     <div>
-                                                        <p className="font-mono text-xs font-black text-slate-800">{app.trackingId}</p>
-                                                        <p className="text-slate-400 text-[9px] font-bold">{new Date(app.createdAt).toLocaleDateString('en-GB')}</p>
+                                                        <p className="font-mono text-xs font-extrabold text-slate-800">{app.trackingId}</p>
+                                                        <p className="text-slate-400 text-[11px] font-semibold flex items-center gap-1 mt-0.5">
+                                                            <Calendar size={11} />
+                                                            {new Date(app.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                                                        </p>
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="py-2.5 px-3">
-                                                <p className="font-bold text-slate-900 text-xs leading-snug">{app.userDetails?.fullName}</p>
-                                                <p className="text-[10px] text-slate-500 font-semibold truncate max-w-[180px]">{app.serviceName}</p>
+                                            <td className="py-3.5 px-4">
+                                                <div className="flex items-center gap-3">
+                                                    <div className={`w-9 h-9 rounded-full ${getAppAvatarColor(name)} flex items-center justify-center text-white text-xs font-black shrink-0`}>
+                                                        {getAppInitials(name)}
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <p className="font-extrabold text-slate-900 text-sm leading-snug">{name}</p>
+                                                        <p className="text-xs text-slate-500 font-semibold truncate max-w-[200px]">{app.serviceName}</p>
+                                                    </div>
+                                                </div>
                                             </td>
-                                            <td className="py-2.5 px-3 whitespace-nowrap">
-                                                <span className="font-black text-slate-800 text-xs">₹{app.paymentDetails?.amount || 0}</span>
-                                                <span className={`ml-1.5 text-[9px] font-black uppercase ${app.paymentDetails?.paymentStatus === 'Paid' ? 'text-emerald-600' : 'text-amber-500'}`}>
-                                                    ({app.paymentDetails?.paymentStatus || 'Incomplete'})
-                                                </span>
+                                            <td className="py-3.5 px-4 whitespace-nowrap">
+                                                <div className="flex items-center gap-1.5">
+                                                    <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-black text-xs tabular-nums">
+                                                        ₹{app.paymentDetails?.amount || 0}
+                                                    </span>
+                                                    <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md ${app.paymentDetails?.paymentStatus === 'Paid' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}`}>
+                                                        {app.paymentDetails?.paymentStatus || 'Incomplete'}
+                                                    </span>
+                                                </div>
                                             </td>
-                                            <td className="py-2.5 px-3 whitespace-nowrap">
-                                                <span className={`px-2.5 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider border inline-flex items-center gap-1.5 ${STATUS_STYLES[app.status] || 'bg-slate-50 text-slate-400 border-slate-200'}`}>
+                                            <td className="py-3.5 px-4 whitespace-nowrap">
+                                                <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wide border inline-flex items-center gap-1.5 ${STATUS_STYLES[app.status] || 'bg-slate-50 text-slate-400 border-slate-200'}`}>
                                                     <span className={`w-1.5 h-1.5 rounded-full ${app.status === 'completed' ? 'bg-emerald-500' : 'bg-current'}`} />
                                                     {STATUS_LABELS[app.status] || app.status}
                                                 </span>
                                             </td>
-                                            <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
-                                                <div className="inline-flex items-center justify-end gap-1.5 min-w-[135px]">
+                                            <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                                                <div className="inline-flex items-center justify-end gap-2">
                                                     <button
                                                         onClick={() => { setSelected(app); setStatusNote(app.rejectionReason || ''); }}
-                                                        className="px-3 py-1 bg-slate-800 hover:bg-blue-600 text-white rounded-lg text-[10px] font-black uppercase tracking-wider transition-all shadow-sm active:scale-95 cursor-pointer whitespace-nowrap"
+                                                        className="px-3 py-1.5 bg-white hover:bg-blue-600 text-slate-700 hover:text-white border border-slate-200 hover:border-blue-600 rounded-xl text-xs font-bold transition-all shadow-2xs active:scale-95 cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
                                                     >
+                                                        <Eye size={13} />
                                                         Review Focus
                                                     </button>
                                                     {canDelete ? (
                                                         <button
                                                             onClick={() => openDeleteAppModal(app)}
-                                                            className="p-1 bg-red-50 hover:bg-red-600 text-red-500 hover:text-white rounded-lg transition-all cursor-pointer shrink-0"
+                                                            className="w-8 h-8 bg-rose-50 hover:bg-rose-500 text-rose-500 hover:text-white rounded-xl flex items-center justify-center transition-all cursor-pointer shrink-0"
                                                             title="Delete Application"
                                                         >
                                                             <Trash2 className="w-3.5 h-3.5" />
                                                         </button>
                                                     ) : (
-                                                        <div className="w-[22px] h-[22px] shrink-0 pointer-events-none" aria-hidden="true" />
+                                                        <div className="w-8 h-8 shrink-0 pointer-events-none" aria-hidden="true" />
                                                     )}
                                                 </div>
                                             </td>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, Edit3, Image as ImageIcon, Save, X, MoveUp, MoveDown, Check, AlertCircle, Loader2, Link as LinkIcon, Upload, Sparkles, LayoutGrid, List, Settings as SettingsIcon } from 'lucide-react';
-import api, { getMediaUrl } from '../../api/axios';
+import { Plus, Trash2, Edit3, Image as ImageIcon, Save, X, MoveUp, MoveDown, Check, AlertCircle, Loader2, Link as LinkIcon, Upload, Sparkles, LayoutGrid, List, Settings as SettingsIcon, Layers } from 'lucide-react';
+import api, { getMediaUrl, handleMediaImageError } from '../../api/axios';
 
 interface Slide {
     _id: string;
@@ -285,32 +285,38 @@ const HeroCarouselManager: React.FC<Props> = ({ viewMode = 'grid' }) => {
     };
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-5">
+            {/* ── Header Bar (Matching Screenshot) ── */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                    <h2 className="text-2xl font-black text-slate-800 tracking-tight">Hero Carousel Manager</h2>
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">Full control over landing page visuals</p>
+                <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/25">
+                        <ImageIcon className="w-5 h-5" />
+                    </div>
+                    <div>
+                        <h2 className="text-xl font-black text-slate-800 tracking-tight leading-tight">Hero Carousel Manager</h2>
+                        <p className="text-xs font-semibold text-slate-500 mt-0.5">Full control over landing page visuals</p>
+                    </div>
                 </div>
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2.5 flex-wrap">
                     {/* View Mode Toggle: Grid / List */}
-                    <div className="flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200">
+                    <div className="flex items-center bg-white/85 backdrop-blur-md p-1 rounded-full border border-white/90 shadow-xs">
                         <button
                             type="button"
                             onClick={() => setView('grid')}
-                            className={`p-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${view === 'grid' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                            className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${view === 'grid' ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/30' : 'text-slate-600 hover:text-slate-900'}`}
                             title="Grid View"
                         >
-                            <LayoutGrid className="w-4 h-4" />
-                            <span className="hidden md:inline">Grid</span>
+                            <LayoutGrid className="w-3.5 h-3.5" />
+                            <span>Grid</span>
                         </button>
                         <button
                             type="button"
                             onClick={() => setView('list')}
-                            className={`p-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${view === 'list' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                            className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${view === 'list' ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/30' : 'text-slate-600 hover:text-slate-900'}`}
                             title="List View"
                         >
-                            <List className="w-4 h-4" />
-                            <span className="hidden md:inline">List</span>
+                            <List className="w-3.5 h-3.5" />
+                            <span>List</span>
                         </button>
                     </div>
 
@@ -318,19 +324,19 @@ const HeroCarouselManager: React.FC<Props> = ({ viewMode = 'grid' }) => {
                     <button
                         type="button"
                         onClick={() => { fetchCarouselSettings(); setIsSettingsModalOpen(true); }}
-                        className="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-2xl font-bold text-xs hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm active:scale-95"
+                        className="flex items-center gap-1.5 px-4 py-2 bg-white/90 backdrop-blur-md border border-white/90 text-slate-700 rounded-full font-bold text-xs hover:bg-white transition-all shadow-xs active:scale-95"
                         title="Carousel Settings"
                     >
-                        <SettingsIcon className="w-4 h-4 text-slate-500" />
-                        <span className="hidden sm:inline">Settings</span>
+                        <SettingsIcon className="w-3.5 h-3.5 text-slate-600" />
+                        <span>Settings</span>
                     </button>
 
                     {/* Add New Slide Button */}
                     <button
                         onClick={() => { resetForm(); setIsModalOpen(true); }}
-                        className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-2xl font-black text-xs hover:bg-blue-700 transition-all shadow-lg hover:scale-105 active:scale-95"
+                        className="flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 text-white rounded-full font-bold text-xs transition-all shadow-md shadow-blue-500/25 active:scale-95"
                     >
-                        <Plus className="w-4 h-4" /> ADD NEW SLIDE
+                        <Plus className="w-4 h-4" /> Add New Slide
                     </button>
                 </div>
             </div>
@@ -352,95 +358,144 @@ const HeroCarouselManager: React.FC<Props> = ({ viewMode = 'grid' }) => {
             {loading ? (
                 <div className="flex justify-center py-20"><Loader2 className="w-10 h-10 animate-spin text-blue-600" /></div>
             ) : view === 'grid' ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                /* ── GRID VIEW (Matching Screenshot 2) ── */
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                     {slides.map((slide) => (
-                        <div key={slide._id} className="bg-white rounded-[2rem] p-5 shadow-sm border border-slate-100 group hover:shadow-xl transition-all">
-                            <div className="relative aspect-video rounded-2xl overflow-hidden mb-4 bg-slate-100">
-                                <img
-                                    src={getMediaUrl(slide.image)}
-                                    alt={slide.title || 'Slide'}
-                                    className="w-full h-full object-cover"
-                                    onError={(e) => (e.currentTarget.src = 'https://via.placeholder.com/800x450?text=Image+Load+Error')}
-                                />
-                                <div className="absolute top-3 left-3 flex gap-2">
-                                    <span className={`px-3 py-1 rounded-lg text-[8px] font-black uppercase tracking-widest ${slide.active ? 'bg-emerald-500 text-white' : 'bg-slate-500 text-white'}`}>
-                                        {slide.active ? 'ACTIVE' : 'DISABLED'}
-                                    </span>
-                                    {slide.badge && (
-                                        <span className="px-3 py-1 bg-blue-600/90 text-white rounded-lg text-[8px] font-black uppercase tracking-widest">
-                                            {slide.badge}
+                        <div key={slide._id} className="admin-glass-card bg-white/95 rounded-2xl p-3.5 shadow-sm border border-white/90 group hover:shadow-lg transition-all flex flex-col justify-between">
+                            <div>
+                                <div className="relative aspect-video rounded-xl overflow-hidden mb-3 bg-slate-100 border border-slate-100">
+                                    <img
+                                        src={getMediaUrl(slide.image)}
+                                        alt={slide.title || 'Slide'}
+                                        referrerPolicy="no-referrer"
+                                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                        onError={(e) => handleMediaImageError(e, slide.image, 'Slide')}
+                                    />
+                                    <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 flex-wrap">
+                                        <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider shadow-xs ${slide.active ? 'bg-emerald-500 text-white' : 'bg-slate-600 text-white'}`}>
+                                            {slide.active ? 'ACTIVE' : 'DISABLED'}
                                         </span>
-                                    )}
+                                        {slide.badge && (
+                                            <span className="px-2.5 py-0.5 bg-blue-600 text-white rounded-full text-[9px] font-black uppercase tracking-wider shadow-xs">
+                                                {slide.badge}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <div className="absolute bottom-2 right-2 bg-slate-900/80 text-white px-2 py-0.5 rounded-md text-[10px] font-black">
+                                        #{slide.order}
+                                    </div>
                                 </div>
-                                <div className="absolute bottom-2 right-2 bg-slate-900/70 text-white px-2 py-0.5 rounded-md text-[9px] font-black">
-                                    #{slide.order}
-                                </div>
+                                <h3 className="font-extrabold text-slate-800 text-sm mb-0.5 line-clamp-1">{slide.title || '(No Title / Banner Only)'}</h3>
+                                <p className="text-xs font-medium text-slate-400 mb-3 line-clamp-1">{slide.subtitle || 'Clean visual banner'}</p>
                             </div>
-                            <h3 className="font-black text-slate-800 mb-1 line-clamp-1">{slide.title || '(No Title / Banner Only)'}</h3>
-                            <p className="text-xs font-bold text-slate-400 mb-4 line-clamp-1">{slide.subtitle || 'Clean visual banner'}</p>
 
-                            <div className="pt-4 border-t border-slate-50 flex items-center justify-between">
-                                <div className="flex items-center gap-1">
-                                    <button onClick={() => moveSlide(slide._id, 'up')} className="p-2 hover:bg-slate-50 rounded-xl text-slate-400 hover:text-blue-600"><MoveUp size={16} /></button>
-                                    <button onClick={() => moveSlide(slide._id, 'down')} className="p-2 hover:bg-slate-50 rounded-xl text-slate-400 hover:text-blue-600"><MoveDown size={16} /></button>
+                            <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between">
+                                <div className="flex items-center gap-1.5">
+                                    <button
+                                        onClick={() => moveSlide(slide._id, 'up')}
+                                        className="w-7 h-7 rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-slate-500 hover:text-blue-600 flex items-center justify-center transition-colors"
+                                        title="Move Up"
+                                    >
+                                        <MoveUp size={13} />
+                                    </button>
+                                    <button
+                                        onClick={() => moveSlide(slide._id, 'down')}
+                                        className="w-7 h-7 rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-slate-500 hover:text-blue-600 flex items-center justify-center transition-colors"
+                                        title="Move Down"
+                                    >
+                                        <MoveDown size={13} />
+                                    </button>
                                 </div>
-                                <div className="flex items-center gap-2">
-                                    <button onClick={() => openEdit(slide)} className="p-2 hover:bg-blue-50 text-slate-400 hover:text-blue-600 rounded-xl transition-all"><Edit3 size={18} /></button>
-                                    <button onClick={() => deleteSlide(slide._id)} className="p-2 hover:bg-red-50 text-slate-400 hover:text-red-600 rounded-xl transition-all"><Trash2 size={18} /></button>
+                                <div className="flex items-center gap-1.5">
+                                    <button
+                                        onClick={() => openEdit(slide)}
+                                        className="w-7 h-7 rounded-lg bg-blue-50 hover:bg-blue-600 text-blue-600 hover:text-white flex items-center justify-center transition-all"
+                                        title="Edit Slide"
+                                    >
+                                        <Edit3 size={14} />
+                                    </button>
+                                    <button
+                                        onClick={() => deleteSlide(slide._id)}
+                                        className="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-500 text-rose-500 hover:text-white flex items-center justify-center transition-all"
+                                        title="Delete Slide"
+                                    >
+                                        <Trash2 size={14} />
+                                    </button>
                                 </div>
                             </div>
                         </div>
                     ))}
                 </div>
             ) : (
-                <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm overflow-hidden p-2">
-                    <div className="overflow-x-auto rounded-3xl border border-slate-100">
-                        <table className="w-full text-left border-collapse">
+                /* ── LIST VIEW (Matching Screenshot 1) ── */
+                <div className="admin-glass-card bg-white/90 rounded-3xl border border-white/90 shadow-sm overflow-hidden p-4">
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left border-separate border-spacing-y-2.5">
                             <thead>
-                                <tr className="border-b border-slate-100 bg-slate-50/50">
-                                    <th className="p-4 pl-6 text-[10px] font-black text-slate-400 uppercase tracking-widest">Image</th>
-                                    <th className="p-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Details</th>
-                                    <th className="p-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Status / Badge</th>
-                                    <th className="p-4 text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Order</th>
-                                    <th className="p-4 pr-6 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Actions</th>
+                                <tr>
+                                    <th className="px-4 py-1 text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">Image</th>
+                                    <th className="px-4 py-1 text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">Details</th>
+                                    <th className="px-4 py-1 text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">Status / Badge</th>
+                                    <th className="px-4 py-1 text-[10px] font-extrabold text-slate-500 uppercase tracking-wider text-center">Order</th>
+                                    <th className="px-4 py-1 text-[10px] font-extrabold text-slate-500 uppercase tracking-wider text-right">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {slides.map((slide) => (
-                                    <tr key={slide._id} className="border-b border-slate-50 last:border-none hover:bg-slate-50/50 transition-colors">
-                                        <td className="p-4 pl-6 w-32">
-                                            <div className="aspect-video rounded-xl overflow-hidden bg-slate-100 w-24">
+                                    <tr key={slide._id} className="bg-white/95 hover:bg-blue-50/40 transition-colors shadow-2xs rounded-2xl">
+                                        <td className="p-3 pl-4 w-36 rounded-l-2xl border-y border-l border-slate-100">
+                                            <div className="aspect-video rounded-xl overflow-hidden bg-slate-100 w-28 border border-slate-100">
                                                 <img
                                                     src={getMediaUrl(slide.image)}
                                                     alt={slide.title || 'Slide'}
+                                                    referrerPolicy="no-referrer"
                                                     className="w-full h-full object-cover"
-                                                    onError={(e) => (e.currentTarget.src = 'https://via.placeholder.com/800x450?text=Error')}
+                                                    onError={(e) => handleMediaImageError(e, slide.image, 'Slide')}
                                                 />
                                             </div>
                                         </td>
-                                        <td className="p-4">
-                                            <h3 className="font-black text-slate-800 text-sm mb-0.5 line-clamp-1">{slide.title || '(No Title / Banner Only)'}</h3>
-                                            <p className="text-[10px] font-bold text-slate-400 line-clamp-1">{slide.subtitle || 'Clean visual banner'}</p>
+                                        <td className="p-3 border-y border-slate-100">
+                                            <h3 className="font-extrabold text-slate-800 text-sm mb-0.5 line-clamp-1">{slide.title || '(No Title / Banner Only)'}</h3>
+                                            <p className="text-xs font-medium text-slate-400 line-clamp-1">{slide.subtitle || 'Clean visual banner'}</p>
                                         </td>
-                                        <td className="p-4">
-                                            <div className="flex flex-col items-start gap-1">
-                                                <span className={`px-2 py-0.5 rounded-lg text-[8px] font-black uppercase tracking-widest ${slide.active ? 'bg-emerald-500 text-white' : 'bg-slate-500 text-white'}`}>
+                                        <td className="p-3 border-y border-slate-100 whitespace-nowrap">
+                                            <div className="inline-flex items-center gap-2">
+                                                <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wide ${slide.active ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70' : 'bg-slate-100 text-slate-500'}`}>
+                                                    <span className={`w-1.5 h-1.5 rounded-full ${slide.active ? 'bg-emerald-500' : 'bg-slate-400'}`} />
                                                     {slide.active ? 'ACTIVE' : 'DISABLED'}
                                                 </span>
                                                 {slide.badge && (
-                                                    <span className="px-2 py-0.5 bg-blue-600/90 text-white rounded-lg text-[8px] font-black uppercase tracking-widest line-clamp-1 max-w-[100px]">
-                                                        {slide.badge}
-                                                    </span>
+                                                    <>
+                                                        <span className="h-4 w-px bg-slate-200" />
+                                                        <span className="inline-flex items-center gap-1 px-3 py-1 bg-blue-600 text-white rounded-full text-[10px] font-black uppercase tracking-wide shadow-xs">
+                                                            <Layers className="w-3 h-3" />
+                                                            {slide.badge}
+                                                        </span>
+                                                    </>
                                                 )}
                                             </div>
                                         </td>
-                                        <td className="p-4 text-center font-bold text-xs text-slate-600">
-                                            #{slide.order}
+                                        <td className="p-3 text-center border-y border-slate-100">
+                                            <span className="inline-block px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-extrabold text-xs">
+                                                #{slide.order}
+                                            </span>
                                         </td>
-                                        <td className="p-4 pr-6">
+                                        <td className="p-3 pr-4 rounded-r-2xl border-y border-r border-slate-100">
                                             <div className="flex items-center justify-end gap-2">
-                                                <button onClick={() => openEdit(slide)} className="p-2 hover:bg-blue-50 text-slate-400 hover:text-blue-600 rounded-xl transition-all"><Edit3 size={16} /></button>
-                                                <button onClick={() => deleteSlide(slide._id)} className="p-2 hover:bg-red-50 text-slate-400 hover:text-red-600 rounded-xl transition-all"><Trash2 size={16} /></button>
+                                                <button
+                                                    onClick={() => openEdit(slide)}
+                                                    className="w-8 h-8 bg-blue-50 hover:bg-blue-600 text-blue-600 hover:text-white rounded-xl flex items-center justify-center transition-all"
+                                                    title="Edit Slide"
+                                                >
+                                                    <Edit3 size={15} />
+                                                </button>
+                                                <button
+                                                    onClick={() => deleteSlide(slide._id)}
+                                                    className="w-8 h-8 bg-rose-50 hover:bg-rose-500 text-rose-500 hover:text-white rounded-xl flex items-center justify-center transition-all"
+                                                    title="Delete Slide"
+                                                >
+                                                    <Trash2 size={15} />
+                                                </button>
                                             </div>
                                         </td>
                                     </tr>

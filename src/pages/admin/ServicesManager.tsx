@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Trash2, Plus, Search, LayoutGrid, List, Settings, X, Download, Layers } from 'lucide-react';
-import api, { getMediaUrl } from '../../api/axios';
+import { Trash2, Plus, Search, LayoutGrid, List, Settings, X, Download, Layers, Pencil, Maximize2, Minimize2, Upload, Link2, ExternalLink, Copy, CheckCircle2, Eye, Clock, GripVertical, Image as ImageIcon, ChevronsUpDown, Landmark } from 'lucide-react';
+import api, { getMediaUrl, handleMediaImageError } from '../../api/axios';
 import { OtherServicesAdminTab } from './OtherServicesAdminTab';
 import {
     MASTER_DOCUMENT_LIST,
@@ -52,6 +52,9 @@ const ServicesManager: React.FC = () => {
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState<string | null>(null);
+    const [modalExpanded, setModalExpanded] = useState(false);
+    const [showTypeAdder, setShowTypeAdder] = useState(false);
+    const [showDriveInput, setShowDriveInput] = useState(false);
     const [cardHoverEffect, setCardHoverEffect] = useState<string>('lift-glow');
     const [savingHoverEffect, setSavingHoverEffect] = useState(false);
     const [hoverSavedMsg, setHoverSavedMsg] = useState(false);
@@ -374,60 +377,76 @@ const ServicesManager: React.FC = () => {
 
     return (
         <div className="space-y-4 animate-in fade-in duration-300">
-            {/* Compact Sub-Tab Switcher: Main Services vs Other Services (Design & Print) */}
-            <div className="inline-flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-100 shadow-sm">
-                <button
-                    type="button"
-                    onClick={() => setActiveSectionTab('main')}
-                    className={`px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
-                        activeSectionTab === 'main'
-                            ? 'bg-blue-600 text-white shadow-sm'
-                            : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
-                    }`}
-                >
-                    Main Services
-                </button>
-                <button
-                    type="button"
-                    onClick={() => setActiveSectionTab('other')}
-                    className={`px-4 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${
-                        activeSectionTab === 'other'
-                            ? 'bg-gradient-to-r from-blue-600 to-pink-500 text-white shadow-sm'
-                            : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
-                    }`}
-                >
-                    <Layers size={14} />
-                    <span>Other Services (Design &amp; Print)</span>
-                </button>
+            {/* ── Services List Title + Sub-Tab Switcher ── */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/25">
+                        <Layers size={19} />
+                    </div>
+                    <h1 className="text-xl font-black text-slate-800 tracking-tight">Services List</h1>
+                    <span className="text-xs font-bold px-3 py-1 rounded-full bg-blue-100/80 text-blue-700 border border-blue-200/70">
+                        Total: {filtered.length} Services
+                    </span>
+                </div>
+
+                {/* Compact Sub-Tab Switcher: Main Services vs Other Services (Design & Print) */}
+                <div className="inline-flex items-center gap-1.5 bg-white/90 p-1 rounded-2xl border border-slate-200/80 shadow-xs">
+                    <button
+                        type="button"
+                        onClick={() => setActiveSectionTab('main')}
+                        className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                            activeSectionTab === 'main'
+                                ? 'bg-blue-600 text-white shadow-sm'
+                                : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+                        }`}
+                    >
+                        Main Services
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setActiveSectionTab('other')}
+                        className={`px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${
+                            activeSectionTab === 'other'
+                                ? 'bg-gradient-to-r from-blue-600 to-pink-500 text-white shadow-sm'
+                                : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+                        }`}
+                    >
+                        <Layers size={13} />
+                        <span>Other Services</span>
+                    </button>
+                </div>
             </div>
 
             {activeSectionTab === 'other' ? (
                 <OtherServicesAdminTab />
             ) : (
                 <>
-            {/* ── Header bar (Matching exact reference screenshot layout) ── */}
-            <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between bg-white p-4 sm:p-5 rounded-3xl border border-slate-100 shadow-sm transition-all duration-300">
-                {/* Left: Search input with Search Icon on right side */}
+            {/* ── Header bar (Matching screenshot toolbar) ── */}
+            <div className="admin-glass-card flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between bg-white/90 p-3.5 rounded-2xl border border-white/80 shadow-sm transition-all duration-300">
+                {/* Left: Search input */}
                 <div className="flex flex-1 items-center gap-3">
-                    <div className="relative flex-1 max-w-sm">
+                    <div className="relative flex-1 max-w-sm flex items-center bg-slate-50/90 border border-slate-200/80 rounded-full px-3.5 py-2 focus-within:bg-white focus-within:border-blue-400 transition-colors">
+                        <Search className="w-4 h-4 text-slate-400 mr-2 shrink-0" />
                         <input
                             value={search}
                             onChange={e => setSearch(e.target.value)}
                             placeholder="Search services..."
-                            className="w-full pl-4 pr-10 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 placeholder:text-slate-400 text-sm font-bold outline-none focus:border-blue-400 transition-colors shadow-sm"
+                            className="w-full bg-transparent text-slate-700 placeholder:text-slate-400 text-xs sm:text-sm font-semibold outline-none"
                         />
-                        <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                        <kbd className="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-500 ml-2 shrink-0">
+                            Ctrl + K
+                        </kbd>
                     </div>
                 </div>
 
-                {/* Right controls: [ Grid | List ] toggle -> [ ⚙ SETTINGS ] -> [ + NEW SERVICE ] */}
+                {/* Right controls: [ Grid | List ] toggle -> [ ⚙ Settings ] -> [ + New Service ] */}
                 <div className="flex items-center gap-2.5 flex-wrap">
                     {/* 1. View Toggle */}
-                    <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/70">
+                    <div className="flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/70">
                         <button
                             type="button"
                             onClick={() => setViewMode('grid')}
-                            className={`p-2 rounded-lg transition-all ${viewMode === 'grid' ? 'bg-white shadow-sm text-blue-600 font-bold' : 'text-slate-400 hover:text-slate-700'}`}
+                            className={`p-2 rounded-lg transition-all ${viewMode === 'grid' ? 'bg-blue-600 shadow-sm text-white' : 'text-slate-500 hover:text-slate-800'}`}
                             title="Grid View"
                         >
                             <LayoutGrid size={16} />
@@ -435,7 +454,7 @@ const ServicesManager: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => setViewMode('list')}
-                            className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-white shadow-sm text-blue-600 font-bold' : 'text-slate-400 hover:text-slate-700'}`}
+                            className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-blue-600 shadow-sm text-white' : 'text-slate-500 hover:text-slate-800'}`}
                             title="List View"
                         >
                             <List size={16} />
@@ -446,20 +465,20 @@ const ServicesManager: React.FC = () => {
                     <button
                         type="button"
                         onClick={() => setShowSettingsModal(true)}
-                        className="flex items-center gap-2 px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200/80 text-slate-700 rounded-xl font-bold text-xs uppercase tracking-wider transition-all border border-slate-200 active:scale-95"
+                        className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 rounded-xl font-bold text-xs transition-all border border-slate-200/90 shadow-2xs active:scale-95"
                         title="Service Settings"
                     >
-                        <Settings size={15} className="text-slate-500" />
-                        <span className="hidden sm:inline">Settings</span>
+                        <Settings size={15} className="text-slate-600" />
+                        <span>Settings</span>
                     </button>
 
                     {/* 3. New Service Button */}
                     <button
                         type="button"
                         onClick={openAdd}
-                        className="flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-black text-xs uppercase tracking-widest transition-all shadow-md shadow-blue-500/25 active:scale-95"
+                        className="flex items-center justify-center gap-1.5 px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 text-white rounded-xl font-bold text-xs transition-all shadow-md shadow-blue-500/25 active:scale-95"
                     >
-                        <Plus size={15} strokeWidth={3} />
+                        <Plus size={15} strokeWidth={2.8} />
                         <span>New Service</span>
                     </button>
                 </div>
@@ -470,51 +489,65 @@ const ServicesManager: React.FC = () => {
                     <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
                 </div>
             ) : viewMode === 'grid' ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
                     {filtered.map(svc => (
-                        <div key={svc._id} className={`bg-white border rounded-[2rem] overflow-hidden shadow-sm transition-all hover:shadow-xl hover:scale-[1.02] duration-500 group ${svc.active ? 'border-slate-100' : 'border-red-100 grayscale'}`}>
-                            {/* Image with improved design */}
-                            <div className="relative h-40 m-3 rounded-[1.5rem] overflow-hidden bg-slate-50 border border-slate-50">
-                                <img
-                                    src={svc.image?.startsWith('/') ? `${API_BASE}${svc.image}` : svc.image}
-                                    alt={svc.title}
-                                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                                    onError={e => (e.currentTarget.src = 'https://placehold.co/400x200/f8fafc/94a3b8?text=Load+Error')}
-                                />
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60 group-hover:opacity-80 transition-opacity" />
-                                <div className="absolute top-3 left-3 flex gap-1.5 translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300">
-                                    <span className="px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest bg-white/20 backdrop-blur-md text-white border border-white/20">{svc.category}</span>
+                        <div
+                            key={svc._id}
+                            className={`admin-glass-card bg-white/95 border rounded-2xl p-3 flex flex-col justify-between shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 group ${svc.active ? 'border-slate-100' : 'border-rose-200 opacity-75'}`}
+                        >
+                            <div>
+                                {/* Compact Rounded Image */}
+                                <div className="relative h-28 w-full rounded-xl overflow-hidden bg-slate-50 border border-slate-100 mb-2.5">
+                                    <img
+                                        src={getMediaUrl(svc.image)}
+                                        alt={svc.title}
+                                        referrerPolicy="no-referrer"
+                                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                        onError={(e) => handleMediaImageError(e, svc.image, svc.title?.slice(0, 12) || 'Service')}
+                                    />
+                                    {!svc.active && (
+                                        <div className="absolute inset-0 flex items-center justify-center bg-black/45 backdrop-blur-[1px]">
+                                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-rose-500 text-white shadow-sm">Disabled</span>
+                                        </div>
+                                    )}
                                 </div>
-                                {!svc.active && (
-                                    <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[2px]">
-                                        <span className="px-4 py-1.5 rounded-full text-[10px] font-black uppercase bg-red-500 text-white shadow-lg">Disabled</span>
-                                    </div>
-                                )}
+
+                                {/* Title & 2-line Description */}
+                                <h3 className="font-extrabold text-slate-800 text-[13px] mb-1 truncate group-hover:text-blue-600 transition-colors">
+                                    {svc.title}
+                                </h3>
+                                <p className="text-slate-500 text-[11px] font-medium leading-snug line-clamp-2 mb-3 min-h-[30px]">
+                                    {svc.description}
+                                </p>
                             </div>
-                            {/* Card body */}
-                            <div className="px-6 pb-6 pt-2">
-                                <h3 className="font-black text-slate-800 text-sm mb-1.5 line-clamp-1 group-hover:text-blue-600 transition-colors uppercase tracking-tight">{svc.title}</h3>
-                                <p className="text-slate-400 text-[11px] font-bold leading-relaxed line-clamp-2 mb-4 h-8">{svc.description}</p>
 
-                                <div className="flex items-center justify-between mb-5 px-1">
-                                    <div className="flex flex-col">
-                                        <span className="text-[9px] font-black text-slate-300 uppercase tracking-widest">Base Fee</span>
-                                        <span className="text-base font-black text-emerald-500">₹{svc.fee}</span>
-                                    </div>
-                                    <div className="flex flex-col items-end">
-                                        <span className="text-[9px] font-black text-slate-300 uppercase tracking-widest">Priority</span>
-                                        <span className="text-xs font-black text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">{svc.priority || 0}</span>
-                                    </div>
+                            {/* Bottom Bar: Fee pill + Priority pill + Edit & Delete Icon Buttons */}
+                            <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-slate-100/80">
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                    <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-black tabular-nums">
+                                        ₹{svc.fee}
+                                    </span>
+                                    <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-bold tabular-nums">
+                                        P: {svc.priority || 0}
+                                    </span>
                                 </div>
 
-                                <div className="flex gap-2">
-                                    <button onClick={() => openEdit(svc)}
-                                        className="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-md active:scale-95">
-                                        Edit
+                                <div className="flex items-center gap-1 shrink-0">
+                                    <button
+                                        type="button"
+                                        onClick={() => openEdit(svc)}
+                                        className="w-7 h-7 rounded-lg bg-blue-50 hover:bg-blue-600 text-blue-600 hover:text-white flex items-center justify-center transition-colors"
+                                        title="Edit Service"
+                                    >
+                                        <Pencil size={13} />
                                     </button>
-                                    <button onClick={() => handleDelete(svc._id)}
-                                        className="py-3 px-4 bg-red-50 hover:bg-red-100 text-red-500 rounded-xl text-[10px] font-black transition-all active:scale-90">
-                                        ✕
+                                    <button
+                                        type="button"
+                                        onClick={() => handleDelete(svc._id)}
+                                        className="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-500 text-rose-500 hover:text-white flex items-center justify-center transition-colors"
+                                        title="Delete Service"
+                                    >
+                                        <Trash2 size={13} />
                                     </button>
                                 </div>
                             </div>
@@ -522,42 +555,104 @@ const ServicesManager: React.FC = () => {
                     ))}
                 </div>
             ) : (
-                /* List View */
-                <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden border-b-4 border-b-blue-500/10">
+                /* List View (Matching Screenshot 2) */
+                <div className="admin-glass-card bg-white/95 rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse">
                             <thead>
-                                <tr className="bg-slate-50/50">
-                                    {['Service', 'Category', 'Fee', 'Priority', 'Status', 'Actions'].map(h => (
-                                        <th key={h} className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">{h}</th>
-                                    ))}
+                                <tr className="bg-slate-50/70 border-b border-slate-100">
+                                    <th className="px-5 py-3.5 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Service</th>
+                                    <th
+                                        onClick={() => setSortBy('name')}
+                                        className="px-5 py-3.5 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider cursor-pointer hover:text-blue-600"
+                                    >
+                                        <span className="inline-flex items-center gap-1">Category <ChevronsUpDown size={12} /></span>
+                                    </th>
+                                    <th
+                                        onClick={() => setSortBy(sortBy === 'priceAsc' ? 'priceDesc' : 'priceAsc')}
+                                        className="px-5 py-3.5 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider cursor-pointer hover:text-blue-600"
+                                    >
+                                        <span className="inline-flex items-center gap-1">Fee (₹) <ChevronsUpDown size={12} /></span>
+                                    </th>
+                                    <th
+                                        onClick={() => setSortBy('priority')}
+                                        className="px-5 py-3.5 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider cursor-pointer hover:text-blue-600"
+                                    >
+                                        <span className="inline-flex items-center gap-1">Priority <ChevronsUpDown size={12} /></span>
+                                    </th>
+                                    <th className="px-5 py-3.5 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">
+                                        <span className="inline-flex items-center gap-1">Status <ChevronsUpDown size={12} /></span>
+                                    </th>
+                                    <th className="px-5 py-3.5 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider text-right">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-50">
+                            <tbody className="divide-y divide-slate-100/80">
                                 {filtered.map(svc => (
-                                    <tr key={svc._id} className="hover:bg-blue-50/20 transition-colors group">
-                                        <td className="px-6 py-4">
+                                    <tr key={svc._id} className="hover:bg-blue-50/30 transition-colors group">
+                                        <td className="px-5 py-3.5">
                                             <div className="flex items-center gap-3">
-                                                <img
-                                                    src={svc.image?.startsWith('/') ? `${API_BASE}${svc.image}` : svc.image}
-                                                    className="w-10 h-10 rounded-xl object-cover border border-slate-100"
-                                                    onError={e => (e.currentTarget.src = 'https://placehold.co/100x100?text=Err')}
-                                                />
-                                                <span className="text-sm font-bold text-slate-700">{svc.title}</span>
+                                                <div className="w-10 h-10 rounded-xl overflow-hidden bg-slate-100 border border-slate-200/70 flex items-center justify-center shrink-0">
+                                                    {svc.image ? (
+                                                        <img
+                                                            src={getMediaUrl(svc.image)}
+                                                            alt={svc.title}
+                                                            referrerPolicy="no-referrer"
+                                                            className="w-full h-full object-cover"
+                                                            onError={(e) => handleMediaImageError(e, svc.image, svc.title?.slice(0, 2)?.toUpperCase() || 'SV')}
+                                                        />
+                                                    ) : (
+                                                        <span className="text-xs font-black text-slate-500">
+                                                            {(svc.title || 'SV').slice(0, 2).toUpperCase()}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <span className="text-sm font-extrabold text-slate-800">{svc.title}</span>
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4 text-xs font-black text-slate-400 uppercase tracking-widest">{svc.category}</td>
-                                        <td className="px-6 py-4 text-sm font-black text-emerald-500 tabular-nums">₹{svc.fee}</td>
-                                        <td className="px-6 py-4 text-xs font-bold text-slate-500">{svc.priority || 0}</td>
-                                        <td className="px-6 py-4">
-                                            <button onClick={() => handleToggle(svc)} className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest transition-all ${svc.active ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : 'bg-red-50 text-red-600 border border-red-100'}`}>
+                                        <td className="px-5 py-3.5">
+                                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-100">
+                                                <Landmark size={12} />
+                                                {svc.category}
+                                            </span>
+                                        </td>
+                                        <td className="px-5 py-3.5">
+                                            <span className="inline-block px-3 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-black tabular-nums">
+                                                ₹{svc.fee}
+                                            </span>
+                                        </td>
+                                        <td className="px-5 py-3.5">
+                                            <span className="inline-block px-3 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-black tabular-nums">
+                                                {svc.priority || 0}
+                                            </span>
+                                        </td>
+                                        <td className="px-5 py-3.5">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleToggle(svc)}
+                                                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all ${svc.active ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70' : 'bg-rose-50 text-rose-600 border border-rose-200/70'}`}
+                                            >
+                                                <span className={`w-1.5 h-1.5 rounded-full ${svc.active ? 'bg-emerald-500' : 'bg-rose-500'}`} />
                                                 {svc.active ? 'Live' : 'Off'}
                                             </button>
                                         </td>
-                                        <td className="px-6 py-4">
-                                            <div className="flex gap-2">
-                                                <button onClick={() => openEdit(svc)} className="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition-all"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z" /></svg></button>
-                                                <button onClick={() => handleDelete(svc._id)} className="p-2 bg-red-50 text-red-500 rounded-lg hover:bg-red-500 hover:text-white transition-all"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2" /></svg></button>
+                                        <td className="px-5 py-3.5">
+                                            <div className="flex justify-end gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openEdit(svc)}
+                                                    className="w-8 h-8 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white flex items-center justify-center transition-all"
+                                                    title="Edit Service"
+                                                >
+                                                    <Pencil size={14} />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleDelete(svc._id)}
+                                                    className="w-8 h-8 bg-rose-50 text-rose-500 rounded-lg hover:bg-rose-500 hover:text-white flex items-center justify-center transition-all"
+                                                    title="Delete Service"
+                                                >
+                                                    <Trash2 size={14} />
+                                                </button>
                                             </div>
                                         </td>
                                     </tr>
@@ -573,219 +668,395 @@ const ServicesManager: React.FC = () => {
 
             {/* ── Modal ── */}
             {showModal && (
-                <div className="fixed inset-0 z-[200] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
+                <div className="fixed inset-0 z-[200] bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
                     onClick={e => { if (e.target === e.currentTarget) setShowModal(false); }}>
-                    <div className="bg-white border border-slate-100 shadow-2xl rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6">
-                        <div className="flex justify-between items-center mb-5">
-                            <h2 className="text-lg font-black text-slate-800">{editing ? 'Edit Service' : 'Add New Service'}</h2>
-                            <button onClick={() => setShowModal(false)}
-                                className="p-2 rounded-full hover:bg-slate-100 text-slate-400 transition-colors">✕</button>
+                    <div className={`bg-gradient-to-b from-[#f4f7ff] to-[#eef3ff] border border-white/90 shadow-[0_24px_60px_-12px_rgba(15,23,42,0.25)] rounded-3xl w-full ${modalExpanded ? 'max-w-5xl' : 'max-w-3xl'} max-h-[92vh] overflow-y-auto p-5 transition-all duration-300`}>
+                        {/* ── Modal Header ── */}
+                        <div className="flex justify-between items-center mb-4">
+                            <div className="flex items-center gap-2.5 flex-wrap">
+                                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/25">
+                                    <Pencil className="w-4 h-4" />
+                                </div>
+                                <h2 className="text-base sm:text-lg font-black text-slate-800">
+                                    {editing ? 'Edit Service' : 'Add New Service'}
+                                </h2>
+                                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100/80 text-blue-700 border border-blue-200/70">
+                                    {editing ? 'Update Service Details' : 'Create Service Details'}
+                                </span>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    onClick={() => setModalExpanded(!modalExpanded)}
+                                    className="w-8 h-8 rounded-xl bg-white/80 hover:bg-white border border-slate-200/80 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors shadow-2xs"
+                                    title={modalExpanded ? 'Compact Width' : 'Expand Width'}
+                                >
+                                    {modalExpanded ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowModal(false)}
+                                    className="w-8 h-8 rounded-xl bg-white/80 hover:bg-white border border-slate-200/80 text-slate-500 hover:text-rose-600 flex items-center justify-center transition-colors shadow-2xs"
+                                    title="Close"
+                                >
+                                    <X className="w-4 h-4" />
+                                </button>
+                            </div>
                         </div>
 
                         {error && (
-                            <div className="mb-4 p-4 bg-red-50 border border-red-100 rounded-xl flex items-center gap-3 text-red-600 font-bold text-xs">
+                            <div className="mb-4 p-3.5 bg-red-50 border border-red-200 rounded-xl flex items-center gap-2.5 text-red-600 font-bold text-xs">
                                 <span>⚠️ {error}</span>
                             </div>
                         )}
                         {success && (
-                            <div className="mb-4 p-4 bg-emerald-50 border border-emerald-100 rounded-xl flex items-center gap-3 text-emerald-600 font-bold text-xs">
+                            <div className="mb-4 p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-2.5 text-emerald-600 font-bold text-xs">
                                 <span>✅ {success}</span>
                             </div>
                         )}
 
-                        <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-5">
-                            <div className="col-span-2">
-                                <label className={labelCls}>Service Showcase Image</label>
-                                <div className="group relative h-48 rounded-2xl bg-slate-50 border-2 border-dashed border-slate-200 flex flex-col items-center justify-center overflow-hidden hover:border-blue-400 transition-all">
-                                    {imagePreview ? (
-                                        <>
-                                            <img src={imagePreview} className="w-full h-full object-cover" />
-                                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                                <button type="button" onClick={() => (document.getElementById('file-up') as any).click()} className="px-4 py-2 bg-white rounded-lg text-xs font-black uppercase text-slate-800">Change Image</button>
-                                            </div>
-                                        </>
-                                    ) : (
-                                        <div onClick={() => (document.getElementById('file-up') as any).click()} className="text-center cursor-pointer">
-                                            <svg className="w-8 h-8 text-slate-300 mx-auto mb-2" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4" /></svg>
-                                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Select Preview File</p>
-                                        </div>
-                                    )}
-                                    <input id="file-up" type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
-                                </div>
-                                <div className="mt-3">
-                                    <label className={labelCls}>Or Paste External Image URL</label>
-                                    <input
-                                        type="text"
-                                        value={form.image.startsWith('/') ? '' : form.image}
-                                        onChange={e => {
-                                            const val = e.target.value;
-                                            setForm(f => ({ ...f, image: val }));
-                                            setSelectedFile(null);
-                                            if (val) setImagePreview(val);
-                                            else setImagePreview(null);
-                                        }}
-                                        placeholder="https://images.unsplash.com/..."
-                                        className={modalInputCls}
-                                    />
-                                </div>
-                            </div>
-
-                            {[['title', 'Title', 'text', 'col-span-2'], ['description', 'Description', 'textarea', 'col-span-2']].map(([key, label, type, span]) => (
-                                <div key={key} className={span as string}>
-                                    <label className={labelCls}>{label}</label>
-                                    {type === 'textarea'
-                                        ? <textarea required value={(form as any)[key]} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))} className={`${modalInputCls} h-20 resize-none`} />
-                                        : <input type={type} value={(form as any)[key]} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))} required className={modalInputCls} />
-                                    }
-                                </div>
-                            ))}
-                            <div>
-                                <label className={labelCls}>Fee (₹)</label>
-                                <input type="number" value={form.fee} onChange={e => setForm(f => ({ ...f, fee: Number(e.target.value) }))} className={modalInputCls} />
-                            </div>
-                            <div>
-                                <label className={labelCls}>Priority</label>
-                                <input type="number" value={form.priority} onChange={e => setForm(f => ({ ...f, priority: Number(e.target.value) }))} className={modalInputCls} />
-                            </div>
-                            <div>
-                                <label className={labelCls}>Category</label>
-                                <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} className={modalSelectCls}>
-                                    {['Government', 'Digital', 'Academic'].map(c => <option key={c} value={c}>{c}</option>)}
-                                </select>
-                            </div>
-                            <div>
-                                <label className={labelCls}>Color</label>
-                                <select value={form.color} onChange={e => setForm(f => ({ ...f, color: e.target.value }))} className={modalSelectCls}>
-                                    {['blue', 'green', 'orange', 'red'].map(c => <option key={c} value={c}>{c}</option>)}
-                                </select>
-                            </div>
-                            <div className="col-span-2">
-                                <label className={labelCls}>External Application Link (Optional)</label>
-                                <input value={form.externalLink} onChange={e => setForm(f => ({ ...f, externalLink: e.target.value }))}
-                                    placeholder="https://..." className={modalInputCls} />
-                            </div>
-
-                            {/* ── Physical Visit Requirement (Module 4) ── */}
-                            <div>
-                                <label className={labelCls}>Physical Visit Classification</label>
-                                <select
-                                    value={form.visitType}
-                                    onChange={e => setForm(f => ({ ...f, visitType: e.target.value as any }))}
-                                    className={modalSelectCls}
-                                >
-                                    <option value="online">ONLINE / REMOTE (No visit needed)</option>
-                                    <option value="physical_visit">PHYSICAL VISIT REQUIRED (At Cafe)</option>
-                                    <option value="conditional_visit">CONDITIONAL VISIT (Case dependent)</option>
-                                    <option value="official_appointment">OFFICIAL APPOINTMENT (External Govt Office)</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label className={labelCls}>Visit Note / Instruction (Optional)</label>
-                                <input
-                                    type="text"
-                                    value={form.visitNote}
-                                    onChange={e => setForm(f => ({ ...f, visitNote: e.target.value }))}
-                                    placeholder="e.g. Biometrics requires visiting cafe"
-                                    className={modalInputCls}
-                                />
-                            </div>
-
-                            {/* ── Draft Mode Toggle (Module 7) ── */}
-                            <div className="col-span-2 flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
-                                <div>
-                                    <span className="text-xs font-black text-slate-800 uppercase tracking-wider block">
-                                        Draft Template Mode
-                                    </span>
-                                    <p className="text-[10px] text-slate-500 font-medium">
-                                        Draft services remain hidden from public customers until published.
-                                    </p>
-                                </div>
-                                <label className="relative inline-flex items-center cursor-pointer">
-                                    <input
-                                        type="checkbox"
-                                        checked={form.isDraft}
-                                        onChange={e => setForm(f => ({ ...f, isDraft: e.target.checked }))}
-                                        className="sr-only peer"
-                                    />
-                                    <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-                                </label>
-                            </div>
-                            {/* ── Dynamic Sub-Service Document Builder ── */}
-                            <div className="col-span-2 bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-4">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <div>
-                                        <span className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                                            📂 Dynamic Document Builder
+                        <form onSubmit={handleSubmit} className="space-y-3.5">
+                            {/* ── Row 1: Service Image (Left) + Title, Category, Color, Description (Right) ── */}
+                            <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5">
+                                {/* Left: Service Image Card (Single compact box + Drive Link support) */}
+                                <div className="md:col-span-4 bg-white/95 rounded-2xl border border-slate-200/80 p-3 flex flex-col justify-between gap-2 shadow-2xs">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+                                            <ImageIcon className="w-3.5 h-3.5 text-blue-600" />
+                                            Service Image
                                         </span>
-                                        <p className="text-[10px] font-medium text-slate-500 mt-0.5">
-                                            Configure documents per service type / correction option (auto-rendered on Step 2).
-                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowDriveInput(!showDriveInput)}
+                                            className={`text-[10px] font-bold px-2 py-0.5 rounded-md border transition-colors flex items-center gap-1 ${showDriveInput ? 'bg-blue-600 text-white border-blue-600' : 'bg-blue-50 text-blue-600 border-blue-200 hover:bg-blue-100'}`}
+                                            title="Paste Google Drive or Image URL"
+                                        >
+                                            <Link2 className="w-3 h-3" />
+                                            Drive Link
+                                        </button>
                                     </div>
-                                    {(() => {
-                                        const isVoterService = /voter/i.test(form.title || '');
-                                        const activePresets = isVoterService ? VOTER_SUBTYPE_PRESETS : GENERAL_SUBTYPE_PRESETS;
-                                        return (
-                                            <select
-                                                value=""
-                                                onChange={e => {
-                                                    const val = e.target.value;
-                                                    if (!val) return;
-                                                    const preset = activePresets.find(p => p.key === val);
-                                                    if (preset) addSubTypeConfig(preset.key, preset.label);
-                                                    e.target.value = '';
-                                                }}
-                                                className="px-3 py-1.5 rounded-xl bg-white border border-blue-200 text-blue-700 text-xs font-bold outline-none cursor-pointer"
+
+                                    <div className="flex items-center gap-2">
+                                        <div
+                                            onClick={() => (document.getElementById('file-up') as HTMLInputElement | null)?.click()}
+                                            className="flex-1 h-24 rounded-xl bg-slate-50 border border-slate-200 overflow-hidden flex items-center justify-center cursor-pointer hover:border-blue-400 transition-all group relative"
+                                            title="Click to upload image"
+                                        >
+                                            {imagePreview ? (
+                                                <img
+                                                    key={imagePreview}
+                                                    src={getMediaUrl(imagePreview)}
+                                                    alt="Service preview"
+                                                    referrerPolicy="no-referrer"
+                                                    className="w-full h-full object-cover"
+                                                    onError={(e) => handleMediaImageError(e, form.image || imagePreview || undefined, 'Drive / Image')}
+                                                />
+                                            ) : (
+                                                <div className="text-center px-2">
+                                                    <Upload className="w-5 h-5 text-slate-400 mx-auto mb-1" />
+                                                    <p className="text-[10px] font-bold text-slate-400">Upload / Drive</p>
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div className="flex flex-col gap-1.5">
+                                            <button
+                                                type="button"
+                                                onClick={() => (document.getElementById('file-up') as HTMLInputElement | null)?.click()}
+                                                className="w-8 h-8 rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-slate-600 hover:text-blue-600 flex items-center justify-center transition-colors"
+                                                title="Upload Image File"
                                             >
-                                                <option value="">
-                                                    {isVoterService ? '+ Add Voter Form / Sub-Type...' : '+ Add Type (New / Correction)...'}
-                                                </option>
-                                                {activePresets.map(p => (
-                                                    <option key={p.key} value={p.key}>{p.label}</option>
+                                                <Upload className="w-3.5 h-3.5" />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setSelectedFile(null);
+                                                    setImagePreview(null);
+                                                    setForm(f => ({ ...f, image: '' }));
+                                                }}
+                                                className="w-8 h-8 rounded-lg bg-slate-50 hover:bg-rose-50 border border-slate-200 hover:border-rose-300 text-slate-500 hover:text-rose-600 flex items-center justify-center transition-colors"
+                                                title="Remove Image"
+                                            >
+                                                <Trash2 className="w-3.5 h-3.5" />
+                                            </button>
+                                        </div>
+                                        <input id="file-up" type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
+                                    </div>
+
+                                    {(showDriveInput || (form.image && !form.image.startsWith('/'))) && (
+                                        <input
+                                            type="text"
+                                            value={form.image.startsWith('/') ? '' : form.image}
+                                            onChange={e => {
+                                                const val = e.target.value;
+                                                setForm(f => ({ ...f, image: val }));
+                                                setSelectedFile(null);
+                                                setImagePreview(val ? getMediaUrl(val) : null);
+                                            }}
+                                            placeholder="Paste Google Drive or Image URL..."
+                                            className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-semibold text-slate-700 outline-none focus:border-blue-400"
+                                        />
+                                    )}
+                                </div>
+
+                                {/* Right: Title, Category, Color, Description */}
+                                <div className="md:col-span-8 bg-white/95 rounded-2xl border border-slate-200/80 p-3.5 space-y-2.5 shadow-2xs">
+                                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                                        <div className="sm:col-span-6">
+                                            <label className="text-[11px] font-extrabold text-slate-700 flex items-center gap-1 mb-1">
+                                                Title <span className="text-rose-500">*</span>
+                                            </label>
+                                            <input
+                                                type="text"
+                                                required
+                                                value={form.title}
+                                                onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
+                                                placeholder="e.g. Aadhar Card Service"
+                                                className="w-full px-3 py-2 rounded-xl bg-slate-50/80 border border-slate-200 text-slate-800 text-xs font-bold outline-none focus:border-blue-400 focus:bg-white transition-colors"
+                                            />
+                                        </div>
+                                        <div className="sm:col-span-3">
+                                            <label className="text-[11px] font-extrabold text-slate-700 block mb-1">Category</label>
+                                            <select
+                                                value={form.category}
+                                                onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
+                                                className="w-full px-2.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200 text-slate-700 text-xs font-bold outline-none focus:border-blue-400 cursor-pointer"
+                                            >
+                                                {['Government', 'Digital', 'Academic'].map(c => <option key={c} value={c}>{c}</option>)}
+                                            </select>
+                                        </div>
+                                        <div className="sm:col-span-3">
+                                            <label className="text-[11px] font-extrabold text-slate-700 block mb-1">Color</label>
+                                            <select
+                                                value={form.color}
+                                                onChange={e => setForm(f => ({ ...f, color: e.target.value }))}
+                                                className="w-full px-2.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200 text-slate-700 text-xs font-bold outline-none focus:border-blue-400 cursor-pointer capitalize"
+                                            >
+                                                {['blue', 'green', 'orange', 'red'].map(c => (
+                                                    <option key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1)}</option>
                                                 ))}
                                             </select>
-                                        );
-                                    })()}
-                                </div>
+                                        </div>
+                                    </div>
 
-                                {/* Custom Sub-Type Adder */}
-                                <div className="flex gap-2">
-                                    <input
-                                        type="text"
-                                        value={customSubTypeLabel}
-                                        onChange={e => setCustomSubTypeLabel(e.target.value)}
-                                        placeholder="Or type custom sub-type (e.g. Reprint / Renewal)..."
-                                        className="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 outline-none focus:border-blue-400"
-                                    />
+                                    <div>
+                                        <label className="text-[11px] font-extrabold text-slate-700 block mb-1">Description</label>
+                                        <textarea
+                                            required
+                                            value={form.description}
+                                            onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
+                                            placeholder="Brief summary of the service..."
+                                            className="w-full px-3 py-2 rounded-xl bg-slate-50/80 border border-slate-200 text-slate-800 text-xs font-semibold outline-none focus:border-blue-400 focus:bg-white transition-colors h-[64px] resize-none"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* ── Row 2: Service Link (Optional) ── */}
+                            <div className="bg-white/95 rounded-2xl border border-slate-200/80 px-3.5 py-2.5 flex flex-wrap sm:flex-nowrap items-center gap-2.5 shadow-2xs">
+                                <span className="text-xs font-extrabold text-slate-700 flex items-center gap-1.5 whitespace-nowrap">
+                                    <Link2 className="w-3.5 h-3.5 text-blue-600" />
+                                    Service Link <span className="text-slate-400 font-semibold">(Optional)</span>
+                                </span>
+                                <input
+                                    type="text"
+                                    value={form.externalLink}
+                                    onChange={e => setForm(f => ({ ...f, externalLink: e.target.value }))}
+                                    placeholder="Paste service/application link here (e.g. https://example.com/apply)"
+                                    className="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl bg-slate-50/80 border border-slate-200 text-xs font-semibold text-slate-700 outline-none focus:border-blue-400 focus:bg-white"
+                                />
+                                <div className="flex items-center gap-1.5">
                                     <button
                                         type="button"
-                                        onClick={() => {
-                                            if (!customSubTypeLabel.trim()) return;
-                                            const slug = customSubTypeLabel.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
-                                            addSubTypeConfig(slug, customSubTypeLabel.trim());
-                                            setCustomSubTypeLabel('');
-                                        }}
-                                        className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-black text-white text-xs font-bold flex items-center gap-1 transition-colors"
+                                        onClick={() => { if (form.externalLink) window.open(form.externalLink, '_blank'); }}
+                                        disabled={!form.externalLink}
+                                        className="w-8 h-8 rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-200 text-slate-500 hover:text-blue-600 flex items-center justify-center transition-colors disabled:opacity-40"
+                                        title="Open Link"
+                                    >
+                                        <ExternalLink className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => { if (form.externalLink) navigator.clipboard.writeText(form.externalLink); }}
+                                        disabled={!form.externalLink}
+                                        className="w-8 h-8 rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-200 text-slate-500 hover:text-blue-600 flex items-center justify-center transition-colors disabled:opacity-40"
+                                        title="Copy Link"
+                                    >
+                                        <Copy className="w-3.5 h-3.5" />
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* ── Row 3: Fee, Priority, Processing Time & Show on Homepage ── */}
+                            <div className="grid grid-cols-2 sm:grid-cols-12 gap-2.5">
+                                <div className="sm:col-span-2 bg-white/95 rounded-2xl border border-slate-200/80 p-2.5 shadow-2xs">
+                                    <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider block mb-1">Fee (₹)</label>
+                                    <input
+                                        type="number"
+                                        value={form.fee}
+                                        onChange={e => setForm(f => ({ ...f, fee: Number(e.target.value) }))}
+                                        className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-black outline-none focus:border-blue-400"
+                                    />
+                                </div>
+                                <div className="sm:col-span-2 bg-white/95 rounded-2xl border border-slate-200/80 p-2.5 shadow-2xs">
+                                    <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider block mb-1">Priority</label>
+                                    <input
+                                        type="number"
+                                        value={form.priority}
+                                        onChange={e => setForm(f => ({ ...f, priority: Number(e.target.value) }))}
+                                        className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-black outline-none focus:border-blue-400"
+                                    />
+                                </div>
+                                <div className="col-span-2 sm:col-span-4 bg-white/95 rounded-2xl border border-slate-200/80 p-2.5 shadow-2xs">
+                                    <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider flex items-center gap-1 mb-1">
+                                        <Clock className="w-3 h-3 text-blue-600" />
+                                        Processing Time
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={form.estimatedDays}
+                                        onChange={e => setForm(f => ({ ...f, estimatedDays: e.target.value }))}
+                                        placeholder="e.g. 3-5 working days"
+                                        className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-bold outline-none focus:border-blue-400"
+                                    />
+                                </div>
+                                <div className="col-span-2 sm:col-span-4 bg-white/95 rounded-2xl border border-slate-200/80 px-3 py-2.5 flex items-center justify-between gap-2 shadow-2xs">
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                        <Eye className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                                        <div className="min-w-0">
+                                            <span className="text-[11px] font-extrabold text-slate-700 block truncate">Show on Homepage</span>
+                                            <span className="text-[9px] font-semibold text-slate-400 block">{form.isDraft ? 'Draft (Hidden)' : 'Published'}</span>
+                                        </div>
+                                    </div>
+                                    <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                                        <input
+                                            type="checkbox"
+                                            checked={!form.isDraft}
+                                            onChange={e => setForm(f => ({ ...f, isDraft: !e.target.checked }))}
+                                            className="sr-only peer"
+                                        />
+                                        <div className="w-10 h-5.5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4.5 after:w-4.5 after:transition-all peer-checked:bg-blue-600"></div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            {/* ── Row 4: Physical Visit Classification & Note (Compact) ── */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div className="bg-white/95 rounded-2xl border border-slate-200/80 px-3 py-2.5 shadow-2xs">
+                                    <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider block mb-1">Physical Visit Classification</label>
+                                    <select
+                                        value={form.visitType}
+                                        onChange={e => setForm(f => ({ ...f, visitType: e.target.value as any }))}
+                                        className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold outline-none focus:border-blue-400 cursor-pointer"
+                                    >
+                                        <option value="online">ONLINE / REMOTE (No visit needed)</option>
+                                        <option value="physical_visit">PHYSICAL VISIT REQUIRED (At Cafe)</option>
+                                        <option value="conditional_visit">CONDITIONAL VISIT (Case dependent)</option>
+                                        <option value="official_appointment">OFFICIAL APPOINTMENT (External Govt Office)</option>
+                                    </select>
+                                </div>
+                                <div className="bg-white/95 rounded-2xl border border-slate-200/80 px-3 py-2.5 shadow-2xs">
+                                    <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider block mb-1">Visit Note / Instruction (Optional)</label>
+                                    <input
+                                        type="text"
+                                        value={form.visitNote}
+                                        onChange={e => setForm(f => ({ ...f, visitNote: e.target.value }))}
+                                        placeholder="e.g. Biometrics requires visiting cafe"
+                                        className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold outline-none focus:border-blue-400"
+                                    />
+                                </div>
+                            </div>
+
+                            {/* ── Row 5: Dynamic Document Builder ── */}
+                            <div className="bg-white/95 p-4 rounded-2xl border border-slate-200/80 space-y-3 shadow-2xs">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2.5">
+                                        <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                                            <Layers className="w-4 h-4" />
+                                        </div>
+                                        <div>
+                                            <span className="text-xs font-black text-slate-800 block">Dynamic Document Builder</span>
+                                            <p className="text-[10px] font-medium text-slate-500">
+                                                Set required documents for New / Correction / Update.
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowTypeAdder(!showTypeAdder)}
+                                        className="px-3.5 py-1.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1 shadow-sm shadow-blue-500/25 transition-colors"
                                     >
                                         <Plus className="w-3.5 h-3.5" /> Add Type
                                     </button>
                                 </div>
 
+                                {/* Collapsible Preset + Custom Sub-Type Adder */}
+                                {showTypeAdder && (
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                                        {(() => {
+                                            const isVoterService = /voter/i.test(form.title || '');
+                                            const activePresets = isVoterService ? VOTER_SUBTYPE_PRESETS : GENERAL_SUBTYPE_PRESETS;
+                                            return (
+                                                <select
+                                                    value=""
+                                                    onChange={e => {
+                                                        const val = e.target.value;
+                                                        if (!val) return;
+                                                        const preset = activePresets.find(p => p.key === val);
+                                                        if (preset) addSubTypeConfig(preset.key, preset.label);
+                                                        e.target.value = '';
+                                                    }}
+                                                    className="px-3 py-1.5 rounded-xl bg-white border border-blue-200 text-blue-700 text-xs font-bold outline-none cursor-pointer"
+                                                >
+                                                    <option value="">
+                                                        {isVoterService ? '+ Pick Voter Form / Sub-Type...' : '+ Pick Preset Type (New / Correction)...'}
+                                                    </option>
+                                                    {activePresets.map(p => (
+                                                        <option key={p.key} value={p.key}>{p.label}</option>
+                                                    ))}
+                                                </select>
+                                            );
+                                        })()}
+                                        <div className="flex gap-1.5">
+                                            <input
+                                                type="text"
+                                                value={customSubTypeLabel}
+                                                onChange={e => setCustomSubTypeLabel(e.target.value)}
+                                                placeholder="Custom type (e.g. Reprint / Renewal)..."
+                                                className="flex-1 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 outline-none focus:border-blue-400"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    if (!customSubTypeLabel.trim()) return;
+                                                    const slug = customSubTypeLabel.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
+                                                    addSubTypeConfig(slug, customSubTypeLabel.trim());
+                                                    setCustomSubTypeLabel('');
+                                                }}
+                                                className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-black text-white text-xs font-bold transition-colors"
+                                            >
+                                                Add
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+
                                 {/* Sub-Type Tabs */}
-                                <div className="flex flex-wrap gap-1.5 pb-2 border-b border-slate-200">
+                                <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-slate-100">
                                     {documentConfigs.map(cfg => {
                                         const isActive = cfg.subTypeKey === activeConfig?.subTypeKey;
                                         return (
                                             <div
                                                 key={cfg.subTypeKey}
-                                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                                                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border transition-all cursor-pointer ${
                                                     isActive
-                                                        ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-                                                        : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300'
+                                                        ? 'bg-blue-600 text-white border-blue-600 shadow-sm shadow-blue-500/25'
+                                                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-blue-300'
                                                 }`}
                                                 onClick={() => setActiveSubTypeKey(cfg.subTypeKey)}
                                             >
                                                 <span>{cfg.subTypeLabel}</span>
-                                                <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'}`}>
+                                                <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${isActive ? 'bg-white/25 text-white' : 'bg-slate-200/80 text-slate-600'}`}>
                                                     {cfg.documents.length}
                                                 </span>
                                                 {documentConfigs.length > 1 && (
@@ -801,73 +1072,72 @@ const ServicesManager: React.FC = () => {
                                             </div>
                                         );
                                     })}
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowTypeAdder(true)}
+                                        className="w-7 h-7 rounded-full bg-slate-100 hover:bg-blue-50 border border-slate-200 text-slate-500 hover:text-blue-600 flex items-center justify-center text-xs font-black transition-colors"
+                                        title="Add another sub-type"
+                                    >
+                                        +
+                                    </button>
                                 </div>
 
-                                {/* Master Document Auto-Add Dropdown + Custom Document */}
+                                {/* Add Document Row */}
                                 {activeConfig && (
-                                    <div className="space-y-3">
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                            <div>
-                                                <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider block mb-1">
-                                                    Select Master Document (Auto-Adds)
-                                                </label>
-                                                <select
-                                                    value=""
-                                                    onChange={e => {
-                                                        if (e.target.value) {
-                                                            handleAutoAddDocument(e.target.value);
-                                                            e.target.value = '';
-                                                        }
-                                                    }}
-                                                    className="w-full px-3 py-2.5 rounded-xl bg-white border border-blue-200 text-slate-800 text-xs font-bold outline-none focus:border-blue-500 cursor-pointer"
-                                                >
-                                                    <option value="">-- Pick Document to Add Instantly --</option>
-                                                    {MASTER_DOCUMENT_LIST.map(doc => (
-                                                        <option key={doc} value={doc}>{doc}</option>
-                                                    ))}
-                                                </select>
-                                            </div>
-                                            <div>
-                                                <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider block mb-1">
-                                                    Or Add Custom Document
-                                                </label>
-                                                <div className="flex gap-1.5">
-                                                    <input
-                                                        type="text"
-                                                        value={customDocName}
-                                                        onChange={e => setCustomDocName(e.target.value)}
-                                                        placeholder="e.g. Affidavit"
-                                                        className="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:border-blue-400"
-                                                    />
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => {
-                                                            if (customDocName.trim()) {
-                                                                handleAutoAddDocument(customDocName);
-                                                                setCustomDocName('');
-                                                            }
-                                                        }}
-                                                        className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold"
-                                                    >
-                                                        Add
-                                                    </button>
-                                                </div>
-                                            </div>
+                                    <div className="space-y-2.5">
+                                        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                                            <span className="text-[11px] font-extrabold text-slate-600 whitespace-nowrap">Add Document</span>
+                                            <select
+                                                value=""
+                                                onChange={e => {
+                                                    if (e.target.value) {
+                                                        handleAutoAddDocument(e.target.value);
+                                                        e.target.value = '';
+                                                    }
+                                                }}
+                                                className="flex-1 min-w-[170px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold outline-none focus:border-blue-500 cursor-pointer"
+                                            >
+                                                <option value="">-- Select Master Document --</option>
+                                                {MASTER_DOCUMENT_LIST.map(doc => (
+                                                    <option key={doc} value={doc}>{doc}</option>
+                                                ))}
+                                            </select>
+                                            <span className="text-[11px] font-bold text-slate-400">or</span>
+                                            <input
+                                                type="text"
+                                                value={customDocName}
+                                                onChange={e => setCustomDocName(e.target.value)}
+                                                placeholder="e.g. Affidavit, Electricity Bill"
+                                                className="flex-1 min-w-[160px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:border-blue-400"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    if (customDocName.trim()) {
+                                                        handleAutoAddDocument(customDocName);
+                                                        setCustomDocName('');
+                                                    }
+                                                }}
+                                                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs"
+                                            >
+                                                Add
+                                            </button>
                                         </div>
 
                                         {/* Active Sub-Type Document List */}
                                         {activeConfig.documents.length === 0 ? (
-                                            <div className="p-4 text-center rounded-xl border border-dashed border-slate-300 bg-white text-xs font-semibold text-slate-400">
+                                            <div className="p-4 text-center rounded-xl border border-dashed border-slate-300 bg-slate-50/50 text-xs font-semibold text-slate-400">
                                                 No documents configured for <strong>{activeConfig.subTypeLabel}</strong> yet. Select from Master Dropdown above to auto-add.
                                             </div>
                                         ) : (
-                                            <div className="space-y-1.5 max-h-52 overflow-y-auto pr-1">
+                                            <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                                                 {activeConfig.documents.map((doc) => (
                                                     <div
                                                         key={doc.name}
-                                                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 shadow-2xs"
+                                                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50/70 hover:bg-white border border-slate-200/80 transition-colors"
                                                     >
                                                         <div className="flex items-center gap-2 min-w-0">
+                                                            <GripVertical className="w-3.5 h-3.5 text-slate-300 shrink-0" />
                                                             <span className={`w-2 h-2 rounded-full shrink-0 ${doc.required ? 'bg-red-500' : 'bg-amber-400'}`} />
                                                             <span className="text-xs font-bold text-slate-800 truncate">
                                                                 {doc.name} {doc.required && <span className="text-red-500">*</span>}
@@ -877,9 +1147,9 @@ const ServicesManager: React.FC = () => {
                                                             <select
                                                                 value={doc.required ? 'mandatory' : 'optional'}
                                                                 onChange={e => handleToggleDocRequirement(doc.name, e.target.value === 'mandatory')}
-                                                                className={`px-2.5 py-1 rounded-lg text-[11px] font-black border outline-none cursor-pointer ${
+                                                                className={`px-2.5 py-1 rounded-full text-[11px] font-bold border outline-none cursor-pointer ${
                                                                     doc.required
-                                                                        ? 'bg-red-50 text-red-700 border-red-200'
+                                                                        ? 'bg-red-50 text-red-600 border-red-200'
                                                                         : 'bg-amber-50 text-amber-700 border-amber-200'
                                                                 }`}
                                                             >
@@ -889,7 +1159,7 @@ const ServicesManager: React.FC = () => {
                                                             <button
                                                                 type="button"
                                                                 onClick={() => handleRemoveDocFromConfig(doc.name)}
-                                                                className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                                                                className="p-1 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
                                                                 title="Detach document"
                                                             >
                                                                 <Trash2 className="w-3.5 h-3.5" />
@@ -902,18 +1172,23 @@ const ServicesManager: React.FC = () => {
                                     </div>
                                 )}
                             </div>
-                            <div className="col-span-2">
-                                <label className={labelCls}>Estimated Processing Timeline</label>
-                                <input value={form.estimatedDays} onChange={e => setForm(f => ({ ...f, estimatedDays: e.target.value }))} className={modalInputCls} />
-                            </div>
-                            <div className="col-span-2 flex gap-3 pt-2">
-                                <button type="button" onClick={() => setShowModal(false)}
-                                    className="flex-1 py-3 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 font-black text-sm uppercase transition-colors">
+
+                            {/* ── Footer Buttons ── */}
+                            <div className="flex gap-3 pt-1">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowModal(false)}
+                                    className="flex-1 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-sm transition-colors shadow-2xs"
+                                >
                                     Cancel
                                 </button>
-                                <button type="submit" disabled={saving}
-                                    className="flex-1 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-sm uppercase transition-colors disabled:opacity-60">
-                                    {saving ? 'Saving...' : editing ? 'Update' : 'Create'}
+                                <button
+                                    type="submit"
+                                    disabled={saving}
+                                    className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 text-white font-bold text-sm transition-all disabled:opacity-60 shadow-lg shadow-blue-500/25 flex items-center justify-center gap-2"
+                                >
+                                    <CheckCircle2 className="w-4 h-4" />
+                                    {saving ? 'Saving...' : editing ? 'Update Service' : 'Create Service'}
                                 </button>
                             </div>
                         </form>

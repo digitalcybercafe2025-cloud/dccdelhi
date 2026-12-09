@@ -169,11 +169,11 @@ export const OtherServiceCard: React.FC<OtherServiceCardProps> = ({ service, cat
 
   return (
     <div
-      className={`group relative rounded-2xl p-[1px] bg-gradient-to-br ${palette.borderGrad} shadow-[0_4px_18px_-6px_rgba(15,23,42,0.08)] transition-all duration-300 ease-out hover:-translate-y-1.5 ${palette.glowShadow} flex flex-col overflow-hidden`}
+      className={`group relative rounded-xl p-[1px] bg-gradient-to-br ${palette.borderGrad} shadow-[0_4px_18px_-6px_rgba(15,23,42,0.08)] transition-all duration-300 ease-out hover:-translate-y-1.5 ${palette.glowShadow} flex flex-col overflow-hidden`}
     >
-      <div className="relative z-10 bg-white dark:bg-slate-900 rounded-[15px] overflow-hidden flex flex-col flex-1">
+      <div className="relative z-10 bg-white dark:bg-slate-900 rounded-[11px] overflow-hidden flex flex-col flex-1">
         {/* Top Mockup Image Area + Floating Colored Tag */}
-        <div className="relative h-28 md:h-40 p-1.5 md:p-2 overflow-hidden shrink-0">
+        <div className="relative p-1.5 md:p-2 overflow-hidden shrink-0">
           {/* Colored Category Pill Badge overlapping top-left */}
           <div
             className={`absolute top-2.5 left-2.5 md:top-3 md:left-3 z-20 ${palette.pillGrad} text-white px-2.5 py-1 rounded-full flex items-center gap-1.5 shadow-md ring-2 ring-white/95 dark:ring-slate-900/95`}
@@ -184,14 +184,14 @@ export const OtherServiceCard: React.FC<OtherServiceCardProps> = ({ service, cat
             </span>
           </div>
 
-          <div className="w-full h-full rounded-xl overflow-hidden bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-white/5 flex items-center justify-center relative">
+          <div className="w-full aspect-[16/10] rounded-lg overflow-hidden bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-white/5 flex items-center justify-center relative">
             {hasImage ? (
               <img
                 src={getMediaUrl(service.image)}
                 alt={service.title}
                 referrerPolicy="no-referrer"
                 onError={() => setImgFailed(true)}
-                className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                className="w-full h-full object-contain transition-transform duration-500 ease-out group-hover:scale-105"
               />
             ) : (
               <div
