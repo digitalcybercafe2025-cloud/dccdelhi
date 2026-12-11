@@ -442,7 +442,7 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
         <div
           onMouseEnter={() => setCarouselHovered(true)}
           onMouseLeave={() => setCarouselHovered(false)}
-          className="lg:w-[60%] relative h-[320px] sm:h-[400px] md:h-[425px] rounded-2xl md:rounded-[28px] p-[1px] bg-gradient-to-br from-blue-300/70 via-slate-200/80 to-amber-300/60 dark:from-blue-500/35 dark:via-white/10 dark:to-emerald-500/25 shadow-[0_14px_40px_-12px_rgba(15,23,42,0.12)] flex flex-col group transition-all duration-500"
+          className="w-full lg:w-[60%] relative aspect-[16/9] lg:aspect-auto lg:h-[425px] rounded-2xl md:rounded-[28px] p-[1px] bg-gradient-to-br from-blue-300/70 via-slate-200/80 to-amber-300/60 dark:from-blue-500/35 dark:via-white/10 dark:to-emerald-500/25 shadow-[0_14px_40px_-12px_rgba(15,23,42,0.12)] flex flex-col group transition-all duration-500"
         >
           <div className="w-full h-full bg-white dark:bg-slate-900 rounded-[15px] md:rounded-[27px] relative overflow-hidden">
             {displaySlides.map((slide, idx) => {
@@ -459,9 +459,9 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
               return (
               <div
                 key={idx}
-                className={`absolute inset-0 p-1.5 md:p-2 ${transitionClass}`}
+                className={`absolute inset-0 ${transitionClass}`}
               >
-                <div className="w-full h-full relative rounded-xl md:rounded-[22px] overflow-hidden bg-slate-50/70 dark:bg-slate-900/60">
+                <div className="w-full h-full relative rounded-[15px] md:rounded-[27px] overflow-hidden bg-slate-50/70 dark:bg-slate-900/60">
                   <img
                     src={getMediaUrl(slide.image)}
                     alt={slide.title || 'Slide'}

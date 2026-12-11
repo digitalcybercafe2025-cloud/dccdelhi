@@ -194,14 +194,25 @@ export const AboutUs: React.FC<AboutUsProps> = ({ content, onSendEnquiry }) => {
                   'conic-gradient(from 45deg, #2563eb 0deg, #10b981 95deg, #f59e0b 195deg, #ec4899 285deg, #2563eb 360deg)'
               }}
             >
-              <div className="w-36 h-36 sm:w-44 sm:h-44 rounded-full border-[3px] border-white dark:border-slate-900 overflow-hidden bg-slate-100 dark:bg-slate-800">
+              <div
+                onContextMenu={(e) => e.preventDefault()}
+                style={{ WebkitTouchCallout: 'none', WebkitUserSelect: 'none', userSelect: 'none' }}
+                className="relative w-36 h-36 sm:w-44 sm:h-44 rounded-full border-[3px] border-white dark:border-slate-900 overflow-hidden bg-slate-100 dark:bg-slate-800 select-none"
+              >
                 <img
                   src={getMediaUrl(activeContent.imageUrl) || defaultContent.imageUrl}
                   alt={activeContent.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                  draggable={false}
+                  onContextMenu={(e) => e.preventDefault()}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 pointer-events-none select-none"
                   onError={(e) => {
                     (e.currentTarget as HTMLImageElement).src = defaultContent.imageUrl;
                   }}
+                />
+                <div
+                  aria-hidden="true"
+                  onContextMenu={(e) => e.preventDefault()}
+                  className="absolute inset-0 z-10"
                 />
               </div>
             </div>

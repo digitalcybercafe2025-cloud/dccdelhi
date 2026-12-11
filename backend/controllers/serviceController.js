@@ -29,12 +29,22 @@ const serviceUpload = multer({
     }
 });
 
+const sortServicesAsc = (list) => {
+    return list.sort((a, b) => {
+        const pa = a.priority > 0 ? a.priority : Number.MAX_SAFE_INTEGER;
+        const pb = b.priority > 0 ? b.priority : Number.MAX_SAFE_INTEGER;
+        if (pa !== pb) return pa - pb;
+        return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
+    });
+};
+
 // @desc    Get all services
 // @route   GET /api/services
 // @access  Public
 const getServices = async (req, res) => {
     try {
-        const services = await Service.find({ active: true, isDraft: { $ne: true } }).sort({ priority: -1 });
+        const raw = await Service.find({ active: true, isDraft: { $ne: true } });
+        const services = sortServicesAsc(raw);
         res.status(200).json({ success: true, count: services.length, data: services });
     } catch (error) {
         res.status(500).json({ success: false, message: 'Server Error', error: error.message });
@@ -46,7 +56,8 @@ const getServices = async (req, res) => {
 // @access  Private
 const getAllServices = async (req, res) => {
     try {
-        const services = await Service.find({}).sort({ priority: -1 });
+        const raw = await Service.find({});
+        const services = sortServicesAsc(raw);
         res.status(200).json({ success: true, count: services.length, data: services });
     } catch (error) {
         res.status(500).json({ success: false, message: 'Server Error', error: error.message });

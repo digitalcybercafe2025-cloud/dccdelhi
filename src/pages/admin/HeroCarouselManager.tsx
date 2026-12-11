@@ -189,12 +189,26 @@ const HeroCarouselManager: React.FC<Props> = ({ viewMode = 'grid' }) => {
         }
 
         try {
+            const targetOrder = Math.max(1, Number(formData.order) || 1);
+            data.set('order', String(targetOrder));
+
             let res;
             if (editingSlide) {
+                // If another slide currently holds targetOrder, swap its order with editingSlide's previous order
+                const oldOrder = editingSlide.order ?? (slides.findIndex(s => s._id === editingSlide._id) + 1);
+                const occupant = slides.find(s => s._id !== editingSlide._id && (s.order ?? 0) === targetOrder);
+                if (occupant) {
+                    await api.put(`/hero/slides/${occupant._id}`, { order: oldOrder });
+                }
                 res = await api.put(`/hero/slides/${editingSlide._id}`, data, {
                     headers: { 'Content-Type': 'multipart/form-data' }
                 });
             } else {
+                // Shift any existing slides with order >= targetOrder up by 1 so targetOrder is reserved cleanly
+                const toShift = slides.filter(s => (s.order ?? 0) >= targetOrder);
+                for (const s of toShift) {
+                    await api.put(`/hero/slides/${s._id}`, { order: (s.order ?? 0) + 1 });
+                }
                 res = await api.post('/hero/slides', data, {
                     headers: { 'Content-Type': 'multipart/form-data' }
                 });
@@ -218,8 +232,8 @@ const HeroCarouselManager: React.FC<Props> = ({ viewMode = 'grid' }) => {
 
     const resetForm = () => {
         setEditingSlide(null);
-        // Count / auto-determine next order
-        const nextOrder = slides.length > 0 ? Math.max(...slides.map(s => s.order || 0)) + 1 : 0;
+        // Count / auto-determine next 1-based order
+        const nextOrder = slides.length + 1;
         setFormData({
             title: '',
             subtitle: '',
@@ -237,13 +251,15 @@ const HeroCarouselManager: React.FC<Props> = ({ viewMode = 'grid' }) => {
 
     const openEdit = (slide: Slide) => {
         setEditingSlide(slide);
+        const idx = slides.findIndex(s => s._id === slide._id);
+        const resolvedOrder = slide.order && slide.order >= 1 ? slide.order : (idx >= 0 ? idx + 1 : 1);
         setFormData({
             title: slide.title || '',
             subtitle: slide.subtitle || '',
             badge: slide.badge || '',
             buttonText: slide.buttonText || '',
             buttonLink: slide.buttonLink || '',
-            order: slide.order !== undefined ? slide.order : 0,
+            order: resolvedOrder,
             active: slide.active !== false,
             image: slide.image || ''
         });
@@ -574,15 +590,26 @@ const HeroCarouselManager: React.FC<Props> = ({ viewMode = 'grid' }) => {
                                         </div>
                                         <div className="space-y-1">
                                             <div className="flex justify-between items-center ml-1">
-                                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Order</label>
-                                                <span className="text-[9px] font-bold text-blue-500">Auto #{formData.order}</span>
+                                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Order Position</label>
+                                                <span className="text-[9px] font-bold text-blue-600">#{formData.order} of {editingSlide ? Math.max(slides.length, 1) : slides.length + 1}</span>
                                             </div>
-                                            <input
-                                                type="number"
+                                            <select
                                                 value={formData.order}
-                                                onChange={e => setFormData({ ...formData, order: parseInt(e.target.value) || 0 })}
-                                                className="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl text-xs font-bold outline-none focus:ring-4 focus:ring-blue-500/5 focus:bg-white transition-all"
-                                            />
+                                                onChange={e => setFormData({ ...formData, order: parseInt(e.target.value, 10) || 1 })}
+                                                className="w-full px-3 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold outline-none focus:ring-4 focus:ring-blue-500/5 focus:bg-white transition-all cursor-pointer text-slate-800"
+                                            >
+                                                {Array.from({ length: editingSlide ? Math.max(slides.length, 1) : slides.length + 1 }, (_, i) => i + 1).map(pos => {
+                                                    const occupant = slides.find(s => s._id !== editingSlide?._id && (s.order ?? 0) === pos);
+                                                    const label = occupant
+                                                        ? `#${pos} (${occupant.title || occupant.badge || 'Slide'} — Auto-Swap)`
+                                                        : `#${pos} (Available)`;
+                                                    return (
+                                                        <option key={pos} value={pos}>
+                                                            {label}
+                                                        </option>
+                                                    );
+                                                })}
+                                            </select>
                                         </div>
                                     </div>
 

@@ -145,7 +145,7 @@ const ServicesManager: React.FC = () => {
     };
 
     const openAdd = () => {
-        setEditing(null); setForm(EMPTY); setImagePreview(null); setSelectedFile(null); setShowModal(true);
+        setEditing(null); setForm({ ...EMPTY, priority: services.length + 1 }); setImagePreview(null); setSelectedFile(null); setShowModal(true);
         setDocumentConfigs([{ subTypeKey: 'default', subTypeLabel: 'Default / All Applications', documents: [] }]);
         setActiveSubTypeKey('default');
         setCustomSubTypeLabel('');
@@ -167,7 +167,7 @@ const ServicesManager: React.FC = () => {
             fee: svc.fee,
             category: svc.category,
             color: svc.color,
-            priority: svc.priority || 0,
+            priority: svc.priority > 0 ? svc.priority : (services.findIndex(s => s._id === svc._id) + 1 || 1),
             estimatedDays: svc.estimatedDays || '7-10 working days',
             requiredDocs: Array.isArray(svc.requiredDocs) ? svc.requiredDocs.join(', ') : (svc.requiredDocs || ''),
             mandatoryDocs: Array.isArray(svc.mandatoryDocs)
@@ -300,12 +300,24 @@ const ServicesManager: React.FC = () => {
                 formData.append('image', form.image);
             }
 
+            const targetOrder = Math.max(1, Number(form.priority) || 1);
+            formData.set('priority', String(targetOrder));
+
             let res;
             if (editing) {
+                const oldOrder = editing.priority > 0 ? editing.priority : (services.findIndex(s => s._id === editing._id) + 1 || 1);
+                const occupant = services.find(s => s._id !== editing._id && s.priority === targetOrder);
+                if (occupant) {
+                    await api.put(`/services/${occupant._id}`, { priority: oldOrder });
+                }
                 res = await api.put(`/services/${editing._id}`, formData, {
                     headers: { 'Content-Type': 'multipart/form-data' }
                 });
             } else {
+                const toShift = services.filter(s => (s.priority || 0) >= targetOrder);
+                for (const s of toShift) {
+                    await api.put(`/services/${s._id}`, { priority: (s.priority || 0) + 1 });
+                }
                 res = await api.post('/services', formData, {
                     headers: { 'Content-Type': 'multipart/form-data' }
                 });
@@ -372,7 +384,9 @@ const ServicesManager: React.FC = () => {
         if (sortBy === 'name') return (a.title || '').localeCompare(b.title || '');
         if (sortBy === 'priceAsc') return (a.fee || 0) - (b.fee || 0);
         if (sortBy === 'priceDesc') return (b.fee || 0) - (a.fee || 0);
-        return (b.priority || 0) - (a.priority || 0);
+        const pa = a.priority > 0 ? a.priority : Number.MAX_SAFE_INTEGER;
+        const pb = b.priority > 0 ? b.priority : Number.MAX_SAFE_INTEGER;
+        return pa - pb;
     });
 
     return (
@@ -898,16 +912,26 @@ const ServicesManager: React.FC = () => {
                                         className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-black outline-none focus:border-blue-400"
                                     />
                                 </div>
-                                <div className="sm:col-span-2 bg-white/95 rounded-2xl border border-slate-200/80 p-2.5 shadow-2xs">
-                                    <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider block mb-1">Priority</label>
-                                    <input
-                                        type="number"
-                                        value={form.priority}
+                                <div className="sm:col-span-3 bg-white/95 rounded-2xl border border-slate-200/80 p-2.5 shadow-2xs">
+                                    <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider block mb-1">
+                                        Order (#1 = Top-Left)
+                                    </label>
+                                    <select
+                                        value={form.priority || 1}
                                         onChange={e => setForm(f => ({ ...f, priority: Number(e.target.value) }))}
-                                        className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-black outline-none focus:border-blue-400"
-                                    />
+                                        className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-black outline-none focus:border-blue-400 cursor-pointer"
+                                    >
+                                        {Array.from({ length: editing ? Math.max(services.length, 1) : services.length + 1 }, (_, i) => i + 1).map(pos => {
+                                            const occupant = services.find(s => s._id !== editing?._id && s.priority === pos);
+                                            return (
+                                                <option key={pos} value={pos}>
+                                                    {occupant ? `#${pos} (${occupant.title} — Swap)` : `#${pos} (Available)`}
+                                                </option>
+                                            );
+                                        })}
+                                    </select>
                                 </div>
-                                <div className="col-span-2 sm:col-span-4 bg-white/95 rounded-2xl border border-slate-200/80 p-2.5 shadow-2xs">
+                                <div className="col-span-2 sm:col-span-3 bg-white/95 rounded-2xl border border-slate-200/80 p-2.5 shadow-2xs">
                                     <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider flex items-center gap-1 mb-1">
                                         <Clock className="w-3 h-3 text-blue-600" />
                                         Processing Time

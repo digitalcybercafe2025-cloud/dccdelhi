@@ -278,23 +278,36 @@ export const TestimonialSection: React.FC<TestimonialSectionProps> = ({
         {/* Header: Photo + Name + Verified Badge + Role + Stars */}
         <div className="relative z-10 flex items-start gap-2.5 sm:gap-3">
           {showAvatar && (
-            <img
-              src={
-                photoSrc
-                  ? getMediaUrl(photoSrc)
-                  : `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                      t.name || 'Customer'
-                    )}&background=e0e7ff&color=1d4ed8`
-              }
-              alt={t.name}
-              loading="lazy"
-              onError={(e) => {
-                e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                  t.name || 'Customer'
-                )}&background=e0e7ff&color=1d4ed8`;
-              }}
-              className="w-10 h-10 sm:w-11 sm:h-11 md:w-12 md:h-12 rounded-full object-cover ring-2 ring-white dark:ring-slate-800 shadow-sm shrink-0"
-            />
+            <div
+              onContextMenu={(e) => e.preventDefault()}
+              style={{ WebkitTouchCallout: 'none', WebkitUserSelect: 'none', userSelect: 'none' }}
+              className="relative w-10 h-10 sm:w-11 sm:h-11 md:w-12 md:h-12 rounded-full ring-2 ring-white dark:ring-slate-800 shadow-sm shrink-0 overflow-hidden select-none"
+            >
+              <img
+                src={
+                  photoSrc
+                    ? getMediaUrl(photoSrc)
+                    : `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                        t.name || 'Customer'
+                      )}&background=e0e7ff&color=1d4ed8`
+                }
+                alt={t.name}
+                loading="lazy"
+                draggable={false}
+                onContextMenu={(e) => e.preventDefault()}
+                onError={(e) => {
+                  e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                    t.name || 'Customer'
+                  )}&background=e0e7ff&color=1d4ed8`;
+                }}
+                className="w-full h-full object-cover pointer-events-none select-none"
+              />
+              <div
+                aria-hidden="true"
+                onContextMenu={(e) => e.preventDefault()}
+                className="absolute inset-0 z-10"
+              />
+            </div>
           )}
 
           <div className="min-w-0 flex-1">
