@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, Edit3, Image as ImageIcon, Save, X, MoveUp, MoveDown, Check, AlertCircle, Loader2, Link as LinkIcon, Upload, Sparkles, LayoutGrid, List, Settings as SettingsIcon, Layers } from 'lucide-react';
+import { Plus, Trash2, Edit3, Image as ImageIcon, Save, X, MoveUp, MoveDown, Check, AlertCircle, Loader2, Link as LinkIcon, Upload, Sparkles, LayoutGrid, List, Settings as SettingsIcon, Layers, Power, Type, FileText, Tag, CheckCircle2 } from 'lucide-react';
 import api, { getMediaUrl, handleMediaImageError } from '../../api/axios';
 
 interface Slide {
@@ -189,26 +189,42 @@ const HeroCarouselManager: React.FC<Props> = ({ viewMode = 'grid' }) => {
         }
 
         try {
-            const targetOrder = Math.max(1, Number(formData.order) || 1);
-            data.set('order', String(targetOrder));
+            const targetPos = Math.max(1, Number(formData.order) || 1);
+            data.set('order', String(targetPos));
+
+            // Normalize all slides to clean 1-based order (1..N) so #1 is always strictly first
+            const others = [...slides]
+                .filter(s => s._id !== editingSlide?._id)
+                .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+            const insertIdx = Math.min(targetPos - 1, others.length);
+            const reorderedOthers: Array<{ id: string; newOrder: number }> = [];
+            let cursor = 1;
+            for (let i = 0; i <= others.length; i++) {
+                if (i === insertIdx) {
+                    cursor++; // Reserve targetPos for the edited/new slide
+                }
+                if (i < others.length) {
+                    const s = others[i];
+                    if ((s.order ?? 0) !== cursor) {
+                        reorderedOthers.push({ id: s._id, newOrder: cursor });
+                    }
+                    cursor++;
+                }
+            }
+
+            if (reorderedOthers.length > 0) {
+                await Promise.all(
+                    reorderedOthers.map(item => api.put(`/hero/slides/${item.id}`, { order: item.newOrder }))
+                );
+            }
 
             let res;
             if (editingSlide) {
-                // If another slide currently holds targetOrder, swap its order with editingSlide's previous order
-                const oldOrder = editingSlide.order ?? (slides.findIndex(s => s._id === editingSlide._id) + 1);
-                const occupant = slides.find(s => s._id !== editingSlide._id && (s.order ?? 0) === targetOrder);
-                if (occupant) {
-                    await api.put(`/hero/slides/${occupant._id}`, { order: oldOrder });
-                }
                 res = await api.put(`/hero/slides/${editingSlide._id}`, data, {
                     headers: { 'Content-Type': 'multipart/form-data' }
                 });
             } else {
-                // Shift any existing slides with order >= targetOrder up by 1 so targetOrder is reserved cleanly
-                const toShift = slides.filter(s => (s.order ?? 0) >= targetOrder);
-                for (const s of toShift) {
-                    await api.put(`/hero/slides/${s._id}`, { order: (s.order ?? 0) + 1 });
-                }
                 res = await api.post('/hero/slides', data, {
                     headers: { 'Content-Type': 'multipart/form-data' }
                 });
@@ -252,7 +268,7 @@ const HeroCarouselManager: React.FC<Props> = ({ viewMode = 'grid' }) => {
     const openEdit = (slide: Slide) => {
         setEditingSlide(slide);
         const idx = slides.findIndex(s => s._id === slide._id);
-        const resolvedOrder = slide.order && slide.order >= 1 ? slide.order : (idx >= 0 ? idx + 1 : 1);
+        const resolvedOrder = idx >= 0 ? idx + 1 : 1;
         setFormData({
             title: slide.title || '',
             subtitle: slide.subtitle || '',
@@ -279,6 +295,15 @@ const HeroCarouselManager: React.FC<Props> = ({ viewMode = 'grid' }) => {
             fetchSlides();
         } catch (err) {
             console.error('Delete error:', err);
+        }
+    };
+
+    const toggleSlideActive = async (slide: Slide) => {
+        try {
+            await api.put(`/hero/slides/${slide._id}`, { active: !slide.active });
+            fetchSlides();
+        } catch (err) {
+            console.error('Toggle active error:', err);
         }
     };
 
@@ -376,19 +401,19 @@ const HeroCarouselManager: React.FC<Props> = ({ viewMode = 'grid' }) => {
             ) : view === 'grid' ? (
                 /* ── GRID VIEW (Matching Screenshot 2) ── */
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                    {slides.map((slide) => (
-                        <div key={slide._id} className="admin-glass-card bg-white/95 rounded-2xl p-3.5 shadow-sm border border-white/90 group hover:shadow-lg transition-all flex flex-col justify-between">
+                    {slides.map((slide, idx) => (
+                        <div key={slide._id} className={`admin-glass-card bg-white/95 rounded-2xl p-3.5 shadow-sm border group hover:shadow-lg transition-all flex flex-col justify-between ${slide.active ? 'border-white/90' : 'border-rose-200/80 opacity-80'}`}>
                             <div>
                                 <div className="relative aspect-video rounded-xl overflow-hidden mb-3 bg-slate-100 border border-slate-100">
                                     <img
                                         src={getMediaUrl(slide.image)}
                                         alt={slide.title || 'Slide'}
                                         referrerPolicy="no-referrer"
-                                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                        className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${slide.active ? '' : 'grayscale-[40%]'}`}
                                         onError={(e) => handleMediaImageError(e, slide.image, 'Slide')}
                                     />
                                     <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 flex-wrap">
-                                        <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider shadow-xs ${slide.active ? 'bg-emerald-500 text-white' : 'bg-slate-600 text-white'}`}>
+                                        <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider shadow-xs ${slide.active ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white'}`}>
                                             {slide.active ? 'ACTIVE' : 'DISABLED'}
                                         </span>
                                         {slide.badge && (
@@ -398,25 +423,25 @@ const HeroCarouselManager: React.FC<Props> = ({ viewMode = 'grid' }) => {
                                         )}
                                     </div>
                                     <div className="absolute bottom-2 right-2 bg-slate-900/80 text-white px-2 py-0.5 rounded-md text-[10px] font-black">
-                                        #{slide.order}
+                                        #{idx + 1}
                                     </div>
                                 </div>
                                 <h3 className="font-extrabold text-slate-800 text-sm mb-0.5 line-clamp-1">{slide.title || '(No Title / Banner Only)'}</h3>
                                 <p className="text-xs font-medium text-slate-400 mb-3 line-clamp-1">{slide.subtitle || 'Clean visual banner'}</p>
                             </div>
 
-                            <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between">
+                            <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-1.5">
                                     <button
                                         onClick={() => moveSlide(slide._id, 'up')}
-                                        className="w-7 h-7 rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-slate-500 hover:text-blue-600 flex items-center justify-center transition-colors"
+                                        className="w-7 h-7 rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-slate-500 hover:text-blue-600 flex items-center justify-center transition-colors cursor-pointer"
                                         title="Move Up"
                                     >
                                         <MoveUp size={13} />
                                     </button>
                                     <button
                                         onClick={() => moveSlide(slide._id, 'down')}
-                                        className="w-7 h-7 rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-slate-500 hover:text-blue-600 flex items-center justify-center transition-colors"
+                                        className="w-7 h-7 rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-slate-500 hover:text-blue-600 flex items-center justify-center transition-colors cursor-pointer"
                                         title="Move Down"
                                     >
                                         <MoveDown size={13} />
@@ -424,15 +449,27 @@ const HeroCarouselManager: React.FC<Props> = ({ viewMode = 'grid' }) => {
                                 </div>
                                 <div className="flex items-center gap-1.5">
                                     <button
+                                        type="button"
+                                        onClick={() => toggleSlideActive(slide)}
+                                        className={`w-7 h-7 rounded-lg border flex items-center justify-center transition-all cursor-pointer ${
+                                            slide.active
+                                                ? 'bg-emerald-50 border-emerald-200 text-emerald-600 hover:bg-emerald-500 hover:text-white'
+                                                : 'bg-rose-50 border-rose-200 text-rose-600 hover:bg-rose-500 hover:text-white'
+                                        }`}
+                                        title={slide.active ? 'Enabled — Click to Disable' : 'Disabled — Click to Enable'}
+                                    >
+                                        <Power size={13} />
+                                    </button>
+                                    <button
                                         onClick={() => openEdit(slide)}
-                                        className="w-7 h-7 rounded-lg bg-blue-50 hover:bg-blue-600 text-blue-600 hover:text-white flex items-center justify-center transition-all"
+                                        className="w-7 h-7 rounded-lg bg-blue-50 hover:bg-blue-600 text-blue-600 hover:text-white flex items-center justify-center transition-all cursor-pointer"
                                         title="Edit Slide"
                                     >
                                         <Edit3 size={14} />
                                     </button>
                                     <button
                                         onClick={() => deleteSlide(slide._id)}
-                                        className="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-500 text-rose-500 hover:text-white flex items-center justify-center transition-all"
+                                        className="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-500 text-rose-500 hover:text-white flex items-center justify-center transition-all cursor-pointer"
                                         title="Delete Slide"
                                     >
                                         <Trash2 size={14} />
@@ -499,15 +536,27 @@ const HeroCarouselManager: React.FC<Props> = ({ viewMode = 'grid' }) => {
                                         <td className="p-3 pr-4 rounded-r-2xl border-y border-r border-slate-100">
                                             <div className="flex items-center justify-end gap-2">
                                                 <button
+                                                    type="button"
+                                                    onClick={() => toggleSlideActive(slide)}
+                                                    className={`w-8 h-8 rounded-xl border flex items-center justify-center transition-all cursor-pointer ${
+                                                        slide.active
+                                                            ? 'bg-emerald-50 border-emerald-200 text-emerald-600 hover:bg-emerald-500 hover:text-white'
+                                                            : 'bg-rose-50 border-rose-200 text-rose-600 hover:bg-rose-500 hover:text-white'
+                                                    }`}
+                                                    title={slide.active ? 'Enabled — Click to Disable' : 'Disabled — Click to Enable'}
+                                                >
+                                                    <Power size={14} />
+                                                </button>
+                                                <button
                                                     onClick={() => openEdit(slide)}
-                                                    className="w-8 h-8 bg-blue-50 hover:bg-blue-600 text-blue-600 hover:text-white rounded-xl flex items-center justify-center transition-all"
+                                                    className="w-8 h-8 bg-blue-50 hover:bg-blue-600 text-blue-600 hover:text-white rounded-xl flex items-center justify-center transition-all cursor-pointer"
                                                     title="Edit Slide"
                                                 >
                                                     <Edit3 size={15} />
                                                 </button>
                                                 <button
                                                     onClick={() => deleteSlide(slide._id)}
-                                                    className="w-8 h-8 bg-rose-50 hover:bg-rose-500 text-rose-500 hover:text-white rounded-xl flex items-center justify-center transition-all"
+                                                    className="w-8 h-8 bg-rose-50 hover:bg-rose-500 text-rose-500 hover:text-white rounded-xl flex items-center justify-center transition-all cursor-pointer"
                                                     title="Delete Slide"
                                                 >
                                                     <Trash2 size={15} />
@@ -528,81 +577,109 @@ const HeroCarouselManager: React.FC<Props> = ({ viewMode = 'grid' }) => {
             )}
 
             {isModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-300">
-                    <div className="bg-white rounded-[2.5rem] w-full max-w-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300">
-                        <div className="px-8 py-6 border-b border-slate-50 flex justify-between items-center bg-slate-50/50">
-                            <div>
-                                <h3 className="text-xl font-black text-slate-800">{editingSlide ? 'EDIT SLIDE' : 'NEW SLIDE'}</h3>
-                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-0.5">Hero Carousel Configuration</p>
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-300">
+                    <div className="bg-gradient-to-b from-[#f4f8ff] to-[#ebf2ff] border border-white/90 rounded-3xl w-full max-w-3xl shadow-[0_24px_60px_-12px_rgba(15,23,42,0.28)] overflow-hidden animate-in zoom-in-95 duration-300">
+                        {/* Modal Header */}
+                        <div className="px-6 py-4 border-b border-white/80 flex justify-between items-center bg-white/60 backdrop-blur-md">
+                            <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-500/25">
+                                    <ImageIcon size={18} />
+                                </div>
+                                <div>
+                                    <h3 className="text-lg font-black text-slate-800 leading-tight">{editingSlide ? 'Edit Slide' : 'Add New Slide'}</h3>
+                                    <p className="text-xs font-semibold text-slate-500">Hero Carousel Configuration</p>
+                                </div>
                             </div>
-                            <button onClick={() => setIsModalOpen(false)} className="p-3 hover:bg-white rounded-2xl shadow-sm border border-slate-100 transition-all active:scale-90"><X size={20} /></button>
+                            <button
+                                type="button"
+                                onClick={() => setIsModalOpen(false)}
+                                className="w-9 h-9 bg-white/90 hover:bg-white rounded-xl shadow-xs border border-slate-200/80 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-all active:scale-90 cursor-pointer"
+                            >
+                                <X size={18} />
+                            </button>
                         </div>
 
-                        <form onSubmit={handleSubmit} className="p-8 space-y-5">
+                        <form onSubmit={handleSubmit} className="p-6 space-y-4">
                             {error && (
-                                <div className="p-3.5 bg-red-50 border border-red-100 rounded-2xl flex items-center gap-3 text-red-600 font-bold">
-                                    <AlertCircle size={18} />
+                                <div className="p-3 bg-red-50 border border-red-200 rounded-2xl flex items-center gap-2.5 text-red-600 font-bold">
+                                    <AlertCircle size={16} />
                                     <p className="text-xs">{error}</p>
                                 </div>
                             )}
                             {success && (
-                                <div className="p-3.5 bg-emerald-50 border border-emerald-100 rounded-2xl flex items-center gap-3 text-emerald-600 font-bold">
-                                    <Check size={18} />
+                                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-2.5 text-emerald-600 font-bold">
+                                    <Check size={16} />
                                     <p className="text-xs">{success}</p>
                                 </div>
                             )}
+
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                                {/* Left Column: Text fields (ALL OPTIONAL) */}
+                                {/* Left Column: Title, Subtitle, Badge, Order Position, Status */}
                                 <div className="space-y-3.5">
-                                    <div className="space-y-1">
-                                        <div className="flex justify-between items-center ml-1">
-                                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Main Title</label>
-                                            <span className="text-[9px] font-bold text-slate-400 italic">Optional</span>
+                                    <div className="space-y-1.5">
+                                        <div className="flex justify-between items-center">
+                                            <label className="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+                                                <Type size={13} className="text-blue-600" />
+                                                Main Title
+                                            </label>
+                                            <span className="text-[10px] font-bold text-slate-500 bg-white/90 border border-slate-200/80 px-2 py-0.5 rounded-full">Optional</span>
                                         </div>
                                         <input
                                             value={formData.title}
                                             onChange={e => setFormData({ ...formData, title: e.target.value })}
-                                            className="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl text-xs font-bold outline-none focus:ring-4 focus:ring-blue-500/5 focus:bg-white transition-all"
-                                            placeholder="Leave empty if banner has text"
+                                            className="w-full px-3.5 py-2.5 bg-white/95 border border-slate-200/90 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-blue-400 transition-all shadow-2xs"
+                                            placeholder="Enter main title..."
                                         />
                                     </div>
-                                    <div className="space-y-1">
-                                        <div className="flex justify-between items-center ml-1">
-                                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Subtitle</label>
-                                            <span className="text-[9px] font-bold text-slate-400 italic">Optional</span>
+
+                                    <div className="space-y-1.5">
+                                        <div className="flex justify-between items-center">
+                                            <label className="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+                                                <FileText size={13} className="text-blue-600" />
+                                                Subtitle
+                                            </label>
+                                            <span className="text-[10px] font-bold text-slate-500 bg-white/90 border border-slate-200/80 px-2 py-0.5 rounded-full">Optional</span>
                                         </div>
                                         <input
                                             value={formData.subtitle}
                                             onChange={e => setFormData({ ...formData, subtitle: e.target.value })}
-                                            className="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl text-xs font-bold outline-none focus:ring-4 focus:ring-blue-500/5 focus:bg-white transition-all"
-                                            placeholder="Short text description (optional)"
+                                            className="w-full px-3.5 py-2.5 bg-white/95 border border-slate-200/90 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-blue-400 transition-all shadow-2xs"
+                                            placeholder="Enter subtitle..."
                                         />
                                     </div>
+
                                     <div className="grid grid-cols-2 gap-3">
-                                        <div className="space-y-1">
-                                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Badge</label>
+                                        <div className="space-y-1.5">
+                                            <label className="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+                                                <Tag size={13} className="text-blue-600" />
+                                                Badge
+                                            </label>
                                             <input
                                                 value={formData.badge}
                                                 onChange={e => setFormData({ ...formData, badge: e.target.value })}
-                                                className="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl text-xs font-bold outline-none focus:ring-4 focus:ring-blue-500/5 focus:bg-white transition-all"
-                                                placeholder="e.g. Official Gateway"
+                                                className="w-full px-3.5 py-2.5 bg-white/95 border border-slate-200/90 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-blue-400 transition-all shadow-2xs"
+                                                placeholder="e.g. e-KYC"
                                             />
                                         </div>
-                                        <div className="space-y-1">
-                                            <div className="flex justify-between items-center ml-1">
-                                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Order Position</label>
-                                                <span className="text-[9px] font-bold text-blue-600">#{formData.order} of {editingSlide ? Math.max(slides.length, 1) : slides.length + 1}</span>
+                                        <div className="space-y-1.5">
+                                            <div className="flex justify-between items-center">
+                                                <label className="text-xs font-extrabold text-slate-700 flex items-center gap-1">
+                                                    <Layers size={13} className="text-blue-600" />
+                                                    Order Position
+                                                </label>
+                                                <span className="text-[10px] font-black text-blue-600">#{formData.order} of {editingSlide ? Math.max(slides.length, 1) : slides.length + 1}</span>
                                             </div>
                                             <select
                                                 value={formData.order}
                                                 onChange={e => setFormData({ ...formData, order: parseInt(e.target.value, 10) || 1 })}
-                                                className="w-full px-3 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold outline-none focus:ring-4 focus:ring-blue-500/5 focus:bg-white transition-all cursor-pointer text-slate-800"
+                                                className="w-full px-3 py-2.5 bg-white/95 border border-slate-200/90 rounded-xl text-xs font-bold outline-none focus:border-blue-400 transition-all cursor-pointer text-slate-800 shadow-2xs"
                                             >
                                                 {Array.from({ length: editingSlide ? Math.max(slides.length, 1) : slides.length + 1 }, (_, i) => i + 1).map(pos => {
-                                                    const occupant = slides.find(s => s._id !== editingSlide?._id && (s.order ?? 0) === pos);
-                                                    const label = occupant
+                                                    const occupant = slides[pos - 1];
+                                                    const isSelf = occupant?._id === editingSlide?._id;
+                                                    const label = occupant && !isSelf
                                                         ? `#${pos} (${occupant.title || occupant.badge || 'Slide'} — Auto-Swap)`
-                                                        : `#${pos} (Available)`;
+                                                        : `#${pos} (${isSelf ? 'Current' : 'Available'})`;
                                                     return (
                                                         <option key={pos} value={pos}>
                                                             {label}
@@ -613,68 +690,92 @@ const HeroCarouselManager: React.FC<Props> = ({ viewMode = 'grid' }) => {
                                         </div>
                                     </div>
 
-                                    {/* Active toggle */}
-                                    <div className="pt-1">
-                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1 ml-1">Status</label>
-                                        <button
-                                            type="button"
-                                            onClick={() => setFormData({ ...formData, active: !formData.active })}
-                                            className={`w-full py-3 rounded-2xl border text-[10px] font-black transition-all ${formData.active ? 'bg-emerald-50 border-emerald-100 text-emerald-600' : 'bg-slate-50 border-slate-100 text-slate-400'}`}
-                                        >
-                                            {formData.active ? '● SLIDE IS ENABLED' : '○ SLIDE IS DISABLED'}
-                                        </button>
+                                    {/* Status Card (Matching Screenshot 2) */}
+                                    <div
+                                        onClick={() => setFormData({ ...formData, active: !formData.active })}
+                                        className={`cursor-pointer rounded-2xl p-3.5 border transition-all flex items-center justify-between gap-3 ${
+                                            formData.active
+                                                ? 'bg-emerald-50/90 border-emerald-300/80 shadow-xs'
+                                                : 'bg-rose-50/90 border-rose-300/80 shadow-xs'
+                                        }`}
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            {/* Switch pill */}
+                                            <div className={`w-11 h-6 rounded-full p-0.5 transition-colors flex items-center ${formData.active ? 'bg-emerald-500 justify-end' : 'bg-rose-500 justify-start'}`}>
+                                                <span className="w-5 h-5 rounded-full bg-white shadow-sm" />
+                                            </div>
+                                            <div>
+                                                <p className={`text-xs font-black uppercase tracking-wide flex items-center gap-1.5 ${formData.active ? 'text-emerald-700' : 'text-rose-700'}`}>
+                                                    <Power size={13} />
+                                                    {formData.active ? 'SLIDE IS ENABLED' : 'SLIDE IS DISABLED'}
+                                                </p>
+                                                <p className="text-[11px] font-medium text-slate-600 mt-0.5">
+                                                    {formData.active ? 'This slide will be visible in the hero carousel.' : 'This slide is hidden from the hero carousel.'}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${formData.active ? 'bg-emerald-500/15 text-emerald-600' : 'bg-rose-500/15 text-rose-600'}`}>
+                                            {formData.active ? <CheckCircle2 size={18} /> : <X size={16} />}
+                                        </div>
                                     </div>
                                 </div>
 
-                                {/* Right Column: Visual Backdrop with URL & Upload */}
+                                {/* Right Column: Image URL + Upload + Preview */}
                                 <div className="space-y-3">
-                                    <div className="space-y-1">
-                                        <div className="flex justify-between items-center ml-1">
-                                            <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest flex items-center gap-1.5">
-                                                <LinkIcon size={12} className="text-blue-500" /> Image URL (Drive / Blogger)
+                                    <div className="space-y-1.5">
+                                        <div className="flex justify-between items-center">
+                                            <label className="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+                                                <LinkIcon size={13} className="text-blue-600" />
+                                                Image URL (Drive / Blogger)
                                             </label>
-                                            <span className="text-[9px] font-black text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">0% Storage</span>
+                                            <span className="text-[10px] font-black text-emerald-700 bg-emerald-100/80 px-2.5 py-0.5 rounded-full">0% Storage</span>
                                         </div>
                                         <input
                                             value={imageUrlInput}
                                             onChange={handleUrlChange}
                                             placeholder="Paste Google Drive, Blogger, or Image URL..."
-                                            className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-semibold outline-none focus:ring-4 focus:ring-blue-500/5 focus:border-blue-400 focus:bg-white transition-all text-slate-700"
+                                            className="w-full px-3.5 py-2.5 bg-white/95 border border-slate-200/90 rounded-xl text-xs font-semibold outline-none focus:border-blue-400 transition-all text-slate-700 shadow-2xs"
                                         />
                                     </div>
 
-                                    <div className="text-center text-[9px] font-black text-slate-300 uppercase tracking-widest">
+                                    <div className="text-center text-[10px] font-black text-slate-400 uppercase tracking-widest">
                                         — OR UPLOAD FILE —
                                     </div>
 
-                                    <div
+                                    <button
+                                        type="button"
                                         onClick={() => document.getElementById('slide-image')?.click()}
-                                        className="aspect-video w-full rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 flex flex-col items-center justify-center cursor-pointer hover:border-blue-500/50 hover:bg-blue-50/20 transition-all overflow-hidden relative group"
+                                        className="w-full py-2.5 px-4 rounded-xl border-2 border-dashed border-slate-300/90 bg-white/80 hover:border-blue-500 hover:bg-blue-50/40 text-slate-700 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
                                     >
+                                        <Upload size={16} className="text-blue-600" />
+                                        <span>Click to Upload Image</span>
+                                    </button>
+                                    <input type="file" id="slide-image" hidden onChange={handleImageChange} accept="image/*" />
+
+                                    <div className="aspect-video w-full rounded-2xl border border-white bg-white/80 overflow-hidden shadow-sm flex items-center justify-center">
                                         {imagePreview ? (
                                             <img
                                                 src={imagePreview}
+                                                referrerPolicy="no-referrer"
                                                 className="w-full h-full object-cover"
                                                 alt="Preview"
-                                                onError={() => setError('Image link could not be loaded. Please verify the URL.')}
+                                                onError={(e) => handleMediaImageError(e, imageUrlInput || imagePreview, 'Slide Preview')}
                                             />
                                         ) : (
-                                            <div className="text-center p-4">
-                                                <Upload size={24} className="text-slate-400 mx-auto mb-1.5 group-hover:text-blue-500 transition-colors" />
-                                                <p className="text-[10px] font-black text-slate-500 uppercase">Click to Select File</p>
-                                                <p className="text-[9px] text-slate-400 mt-0.5">JPG, PNG, WEBP</p>
+                                            <div className="text-center p-4 text-slate-400">
+                                                <ImageIcon size={26} className="mx-auto mb-1 opacity-50" />
+                                                <p className="text-[11px] font-bold">Banner Preview (1700×1000 recommended)</p>
                                             </div>
                                         )}
-                                        <input type="file" id="slide-image" hidden onChange={handleImageChange} accept="image/*" />
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="pt-4 border-t border-slate-100">
+                            <div className="pt-2">
                                 <button
                                     disabled={submitting}
                                     type="submit"
-                                    className="w-full py-3.5 bg-blue-600 text-white rounded-2xl font-black text-xs hover:bg-blue-700 transition-all shadow-xl hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 flex items-center justify-center gap-2"
+                                    className="w-full py-3 bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 hover:brightness-105 text-white rounded-full font-black text-xs uppercase tracking-wider transition-all shadow-lg shadow-blue-500/25 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
                                 >
                                     {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save size={16} />}
                                     {editingSlide ? 'UPDATE SLIDE DATA' : 'PUBLISH NEW SLIDE'}
