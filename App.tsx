@@ -21,6 +21,7 @@ import { PrivacyPolicy } from './src/pages/PrivacyPolicy';
 import { TermsConditions } from './src/pages/TermsConditions';
 import { Disclaimer } from './src/pages/Disclaimer';
 import { CustomerReview } from './src/pages/CustomerReview';
+import { LaunchSplash } from './src/components/LaunchSplash';
 
 const App: React.FC = () => {
   const [darkMode, setDarkMode] = useState(() => {
@@ -48,6 +49,7 @@ const App: React.FC = () => {
 
   const navigate = useNavigate();
   const location = useLocation();
+  const [showSplash, setShowSplash] = useState(() => !window.location.pathname.startsWith('/admin'));
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -148,6 +150,7 @@ const App: React.FC = () => {
 
   return (
     <div className="min-h-screen transition-colors duration-500 flex flex-col">
+      {showSplash && !isHiddenLayout && <LaunchSplash onComplete={() => setShowSplash(false)} />}
       {!isHiddenLayout && (
         <Navbar
           darkMode={darkMode}

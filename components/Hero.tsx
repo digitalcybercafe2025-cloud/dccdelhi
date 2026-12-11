@@ -442,7 +442,7 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
         <div
           onMouseEnter={() => setCarouselHovered(true)}
           onMouseLeave={() => setCarouselHovered(false)}
-          className="w-full lg:w-[60%] relative aspect-[16/9] lg:aspect-auto lg:h-[425px] rounded-2xl md:rounded-[28px] p-[1px] bg-gradient-to-br from-blue-300/70 via-slate-200/80 to-amber-300/60 dark:from-blue-500/35 dark:via-white/10 dark:to-emerald-500/25 shadow-[0_14px_40px_-12px_rgba(15,23,42,0.12)] flex flex-col group transition-all duration-500"
+          className="w-full lg:w-[60%] relative aspect-[17/10] lg:aspect-auto lg:h-[425px] rounded-2xl md:rounded-[28px] p-[1px] bg-gradient-to-br from-blue-300/70 via-slate-200/80 to-amber-300/60 dark:from-blue-500/35 dark:via-white/10 dark:to-emerald-500/25 shadow-[0_14px_40px_-12px_rgba(15,23,42,0.12)] flex flex-col group transition-all duration-500"
         >
           <div className="w-full h-full bg-white dark:bg-slate-900 rounded-[15px] md:rounded-[27px] relative overflow-hidden">
             {displaySlides.map((slide, idx) => {
