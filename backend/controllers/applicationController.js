@@ -5,6 +5,7 @@ const path = require('path');
 const fs = require('fs');
 const multer = require('multer');
 const { generateAcknowledgementReceipt } = require('../utils/pdfGenerator');
+const { sendTelegramAlert, escapeHtml, getAdminBaseUrl } = require('../utils/telegramService');
 
 // Multer for certificate upload
 const certStorage = multer.diskStorage({
@@ -172,6 +173,19 @@ const createApplication = async (req, res) => {
             },
             status: 'received'
         });
+
+        // Instant Telegram Alert
+        const adminUrl = `${getAdminBaseUrl()}/admin/applications?trackingId=${encodeURIComponent(trackingId)}`;
+        const alertText = [
+            `🚨 <b>नई एप्लीकेशन अलर्ट</b>`,
+            `🆔 <b>Tracking ID:</b> <code>${escapeHtml(trackingId)}</code>`,
+            `👤 <b>नाम:</b> ${escapeHtml(parsedUserDetails.fullName)}`,
+            `📞 <b>मोबाइल:</b> <code>${escapeHtml(parsedUserDetails.mobile)}</code>`,
+            `📋 <b>सर्विस:</b> ${escapeHtml(serviceName)}`,
+            `💰 <b>फीस:</b> ₹${parsedPaymentDetails.amount || 0} (${escapeHtml(paymentMethod.toUpperCase())})`,
+            `🔗 <a href="${adminUrl}">एडमिन पैनल में देखें</a>`
+        ].join('\n');
+        await sendTelegramAlert(alertText);
 
         res.status(201).json({ success: true, data: application });
     } catch (error) {

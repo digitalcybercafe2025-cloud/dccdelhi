@@ -1,5 +1,6 @@
 const OtherService = require('../models/OtherService');
 const OtherServiceOrder = require('../models/OtherServiceOrder');
+const { sendTelegramAlert, escapeHtml, getAdminBaseUrl } = require('../utils/telegramService');
 const Settings = require('../models/Settings');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -428,6 +429,20 @@ const createOtherServiceOrder = async (req, res) => {
             },
             status: 'received'
         });
+
+        // Instant Telegram Alert
+        const adminUrl = `${getAdminBaseUrl()}/admin/applications`;
+        const alertText = [
+            `🚨 <b>नया डिज़ाइन / प्रिंट ऑर्डर अलर्ट</b>`,
+            `🆔 <b>Order ID:</b> <code>${escapeHtml(trackingId)}</code>`,
+            `👤 <b>नाम:</b> ${escapeHtml(customerName)}`,
+            `📞 <b>मोबाइल:</b> <code>${escapeHtml(mobile)}</code>`,
+            `🎨 <b>सर्विस:</b> ${escapeHtml(svc.title)}`,
+            `💰 <b>राशि:</b> ₹${estimatedAmount} (${escapeHtml(method.toUpperCase())})`,
+            instructions ? `📝 <b>विवरण:</b> ${escapeHtml(instructions).slice(0, 200)}` : '',
+            `🔗 <a href="${adminUrl}">एडमिन पैनल में देखें</a>`
+        ].filter(Boolean).join('\n');
+        await sendTelegramAlert(alertText);
 
         res.status(201).json({
             success: true,

@@ -131,6 +131,12 @@ const Dashboard: React.FC = () => {
     const [statusFilter, setStatusFilter] = useState('All Status');
     const [dateFilter, setDateFilter] = useState('this_month');
     const [actionMenuOpenId, setActionMenuOpenId] = useState<string | null>(null);
+    const [visitorStats, setVisitorStats] = useState<{
+        liveCount: number;
+        todayCount: number;
+        totalCount: number;
+        recentVisitors: Array<{ visitorId: string; isRepeat: boolean; visitCount: number; lastPage: string; lastSeenAt: string }>;
+    } | null>(null);
 
     const fetchDashboardStats = () => {
         api.get('/admin/dashboard')
@@ -139,8 +145,17 @@ const Dashboard: React.FC = () => {
             .finally(() => setLoading(false));
     };
 
+    const fetchVisitorStats = () => {
+        api.get('/stats/visitors')
+            .then(res => setVisitorStats(res.data.data))
+            .catch(() => null);
+    };
+
     useEffect(() => {
         fetchDashboardStats();
+        fetchVisitorStats();
+        const interval = setInterval(fetchVisitorStats, 30000);
+        return () => clearInterval(interval);
     }, []);
 
     if (loading) return (
@@ -654,6 +669,48 @@ const Dashboard: React.FC = () => {
                             </div>
                         )}
                     </div>
+                </div>
+            </div>
+
+            {/* ── LIVE VISITORS & JOURNAL WIDGET ── */}
+            <div className="admin-glass-card bg-white rounded-2xl border border-slate-100/80 shadow-sm overflow-hidden">
+                <div className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100">
+                    <h3 className="font-extrabold text-slate-800 text-sm flex items-center gap-2">
+                        <span className="w-1 h-4 bg-emerald-500 rounded-full" />
+                        Live Visitors &amp; Journal
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[11px] font-black">
+                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                            Live Now: {visitorStats?.liveCount ?? 0}
+                        </span>
+                        <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200/70 text-[11px] font-black">
+                            Today: {visitorStats?.todayCount ?? 0}
+                        </span>
+                        <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-black">
+                            Total Logged: {visitorStats?.totalCount ?? 0}
+                        </span>
+                    </div>
+                </div>
+                <div className="divide-y divide-slate-50">
+                    {visitorStats?.recentVisitors && visitorStats.recentVisitors.length > 0 ? (
+                        visitorStats.recentVisitors.slice(0, 5).map((v) => (
+                            <div key={v.visitorId} className="px-5 py-2.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors text-xs">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase shrink-0 ${v.isRepeat ? 'bg-indigo-50 text-indigo-700' : 'bg-emerald-50 text-emerald-700'}`}>
+                                        {v.isRepeat ? `Repeat #${v.visitCount}` : 'New'}
+                                    </span>
+                                    <span className="font-mono text-[11px] font-bold text-slate-600 truncate max-w-[130px]">{v.visitorId}</span>
+                                    <span className="text-[11px] font-semibold text-blue-600 truncate">{v.lastPage || '/'}</span>
+                                </div>
+                                <span className="text-[11px] text-slate-400 font-semibold shrink-0">{formatTimeAgo(v.lastSeenAt)}</span>
+                            </div>
+                        ))
+                    ) : (
+                        <div className="px-5 py-4 text-center text-xs text-slate-400 font-semibold">
+                            Waiting for live website visitor activity...
+                        </div>
+                    )}
                 </div>
             </div>
 

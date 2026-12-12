@@ -22,6 +22,7 @@ import { TermsConditions } from './src/pages/TermsConditions';
 import { Disclaimer } from './src/pages/Disclaimer';
 import { CustomerReview } from './src/pages/CustomerReview';
 import { LaunchSplash } from './src/components/LaunchSplash';
+import { VisitorTracker } from './src/components/VisitorTracker';
 
 const App: React.FC = () => {
   const [darkMode, setDarkMode] = useState(() => {
@@ -150,6 +151,7 @@ const App: React.FC = () => {
 
   return (
     <div className="min-h-screen transition-colors duration-500 flex flex-col">
+      <VisitorTracker />
       {showSplash && !isHiddenLayout && <LaunchSplash onComplete={() => setShowSplash(false)} />}
       {!isHiddenLayout && (
         <Navbar

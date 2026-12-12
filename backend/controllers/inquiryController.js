@@ -1,5 +1,6 @@
 const Inquiry = require('../models/Inquiry');
 const Notification = require('../models/Notification');
+const { sendTelegramAlert, escapeHtml, getAdminBaseUrl } = require('../utils/telegramService');
 
 // @desc    Create a new inquiry
 // @route   POST /api/inquiries
@@ -36,6 +37,18 @@ const createInquiry = async (req, res) => {
             mobile,
             message
         });
+
+        // Instant Telegram Alert
+        const adminUrl = `${getAdminBaseUrl()}/admin/enquiries`;
+        const alertText = [
+            `🚨 <b>नई इनक्वायरी / कॉन्टैक्ट अलर्ट</b>`,
+            `👤 <b>नाम:</b> ${escapeHtml(name)}`,
+            `📞 <b>मोबाइल:</b> <code>${escapeHtml(mobile)}</code>`,
+            `📧 <b>ईमेल:</b> ${escapeHtml(email)}`,
+            `💬 <b>मैसेज:</b> ${escapeHtml(message || 'No message')}`,
+            `🔗 <a href="${adminUrl}">एडमिन पैनल में देखें</a>`
+        ].join('\n');
+        await sendTelegramAlert(alertText);
 
         res.status(201).json({
             success: true,
