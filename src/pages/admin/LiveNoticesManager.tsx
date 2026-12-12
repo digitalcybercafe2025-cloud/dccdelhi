@@ -3,7 +3,7 @@ import {
   Plus, Trash2, Edit3, Save, X, MoveUp, MoveDown, Zap, AlertTriangle,
   Megaphone, CreditCard, Loader2, Calendar, Copy, Eye, Sliders, RefreshCw,
   Clock, CheckCircle, Image as ImageIcon, Sparkles, ExternalLink, Play, Pause, ChevronRight, BellRing,
-  Layers, Search, LayoutGrid, List, ArrowUpDown
+  Layers, Search, LayoutGrid, List, ArrowUpDown, FileText, Palette, Link2, Tag, RotateCcw
 } from 'lucide-react';
 import api, { getMediaUrl } from '../../api/axios';
 
@@ -1260,451 +1260,435 @@ const LiveNoticesManager: React.FC = () => {
         </div>
       )}
 
-      {/* ──────────────── MODAL: CREATE / EDIT NOTICE ──────────────── */}
+      {/* ──────────────── MODAL: CREATE / EDIT NOTICE (2-Column Glassmorphic Layout) ──────────────── */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-300">
-          <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] w-full max-w-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300 max-h-[90vh] flex flex-col border border-slate-100 dark:border-slate-800">
-            
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/55 backdrop-blur-sm animate-in fade-in duration-300">
+          <div className="bg-gradient-to-b from-[#f3f7ff] to-[#ebf2ff] border border-white/90 rounded-3xl w-full max-w-5xl shadow-[0_24px_60px_-12px_rgba(15,23,42,0.3)] overflow-hidden animate-in zoom-in-95 duration-300 max-h-[92vh] flex flex-col">
+
             {/* Modal Header */}
-            <div className="px-8 py-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/50 shrink-0">
+            <div className="px-6 py-3.5 border-b border-white/80 flex justify-between items-center bg-white/65 backdrop-blur-md shrink-0">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-red-50 dark:bg-red-500/10 text-red-500 rounded-2xl">
-                  <Megaphone className="w-5 h-5 text-red-500" />
+                <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-500/25">
+                  <Megaphone className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-xl font-black text-slate-800 dark:text-white">
-                    {editingNotice ? 'EDIT LIVE BROADCAST' : 'NEW LIVE BROADCAST'}
+                  <h3 className="text-lg font-black text-slate-900 tracking-tight leading-tight">
+                    {editingNotice ? (
+                      <>EDIT <span className="text-blue-600">LIVE BROADCAST</span></>
+                    ) : (
+                      <>NEW <span className="text-blue-600">LIVE BROADCAST</span></>
+                    )}
                   </h3>
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-0.5">
-                    Official Notice & Alert Configuration
+                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-0.5">
+                    Official Notice &amp; Alert Configuration
                   </p>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="p-2.5 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-2xl text-slate-500 transition-all cursor-pointer"
+                className="w-9 h-9 bg-white/90 hover:bg-white rounded-xl border border-slate-200/80 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-all cursor-pointer shadow-2xs"
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
 
             {/* Modal Form */}
-            <form onSubmit={handleSubmit} className="p-8 space-y-5 overflow-y-auto custom-scroll flex-1">
-              
-              {/* Title */}
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">
-                  Notice Headline / Title *
-                </label>
-                <input
-                  required
-                  value={formData.title}
-                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs font-bold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="e.g. HAPPY DIWALI ✨ OFFERS or TODAY OFFER ! PAN CARD MADE ₹199 ONLY"
-                />
-              </div>
+            <form onSubmit={handleSubmit} className="p-4 sm:p-5 overflow-y-auto custom-scroll flex-1 flex flex-col gap-4">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
 
-              {/* Short Description */}
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">
-                  Short Description (Card Preview)
-                </label>
-                <input
-                  value={formData.shortDescription}
-                  onChange={(e) => setFormData({ ...formData, shortDescription: e.target.value })}
-                  className="w-full px-5 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs font-bold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Short 1-2 sentence preview"
-                />
-              </div>
+                {/* ── LEFT COLUMN (Notice Content + Notice Icon) ── */}
+                <div className="lg:col-span-5 flex flex-col gap-4">
+                  {/* Card 1: Notice Content */}
+                  <div className="bg-white/95 rounded-2xl p-4 border border-white/90 shadow-xs space-y-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                        <FileText className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-extrabold text-slate-900 leading-none">Notice Content</h4>
+                        <p className="text-[10px] text-slate-500 font-medium mt-0.5">Add headline, short preview and full details for the live notice.</p>
+                      </div>
+                    </div>
 
-              {/* Full Description */}
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">
-                  Full Description (Displayed on "See More" and "See All Notices") *
-                </label>
-                <textarea
-                  required
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs font-bold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 h-28 resize-none"
-                  placeholder="Provide full description, offers, requirements, or instructions..."
-                />
-              </div>
-
-              {/* Icon Selection & Upload */}
-              <div className="space-y-2 p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-100 dark:border-slate-700">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                  Notice Icon (Select Emoji or Upload Custom Graphic)
-                </label>
-
-                {/* Preset Emojis */}
-                <div className="flex items-center gap-2 flex-wrap pt-1">
-                  {EMOJI_PRESETS.map((item) => (
-                    <button
-                      key={item.emoji}
-                      type="button"
-                      onClick={() => {
-                        setFormData({ ...formData, icon: item.emoji, iconType: 'emoji' });
-                        setSelectedFile(null);
-                        setFilePreview(null);
-                      }}
-                      className={`px-3 py-1.5 rounded-xl border text-sm flex items-center gap-1.5 transition-all cursor-pointer ${
-                        formData.icon === item.emoji && !selectedFile
-                          ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-                          : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
-                      }`}
-                    >
-                      <span>{item.emoji}</span>
-                      <span className="text-[10px] font-bold">{item.label}</span>
-                    </button>
-                  ))}
-                </div>
-
-                {/* Custom Emoji input or Image File */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                  <div>
-                    <span className="text-[10px] text-slate-400 font-bold block mb-1">Custom Emoji</span>
-                    <input
-                      value={formData.icon}
-                      onChange={(e) => {
-                        setFormData({ ...formData, icon: e.target.value, iconType: 'emoji' });
-                        setSelectedFile(null);
-                        setFilePreview(null);
-                      }}
-                      className="w-full px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-white"
-                      placeholder="e.g. 🎁, 🚀, 🪪"
-                    />
-                  </div>
-
-                  <div>
-                    <span className="text-[10px] text-slate-400 font-bold block mb-1">Or Upload Custom Icon Image</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => {
-                        if (e.target.files && e.target.files[0]) {
-                          setSelectedFile(e.target.files[0]);
-                          setFilePreview(URL.createObjectURL(e.target.files[0]));
-                          setFormData({ ...formData, iconType: 'image' });
-                        }
-                      }}
-                      className="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-[10px] file:font-black file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                    />
-                  </div>
-                </div>
-
-                {filePreview && (
-                  <div className="flex items-center gap-3 pt-2">
-                    <img src={filePreview} alt="Preview" className="w-10 h-10 object-contain rounded-xl border border-slate-200" />
-                    <span className="text-[11px] text-slate-500 font-bold">Image icon selected</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Typography & Font Colors (Title & Description) */}
-              <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-100 dark:border-slate-700 space-y-3">
-                <div className="flex items-center justify-between">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-                    Font Colors (Title & Description)
-                  </label>
-                  {(formData.titleColor || formData.descriptionColor) && (
-                    <button
-                      type="button"
-                      onClick={() => setFormData({ ...formData, titleColor: '', descriptionColor: '' })}
-                      className="text-[10px] font-bold text-slate-400 hover:text-red-500 transition-colors"
-                    >
-                      Reset to Defaults
-                    </button>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* Title Color */}
-                  <div className="space-y-1.5">
-                    <span className="text-[10px] text-slate-500 font-bold block">Title Font Color</span>
-                    <div className="flex items-center gap-2">
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-extrabold text-slate-700 block">
+                        Notice Headline / Title <span className="text-rose-500">*</span>
+                      </label>
                       <input
-                        type="color"
-                        value={formData.titleColor || '#0f172a'}
-                        onChange={(e) => setFormData({ ...formData, titleColor: e.target.value })}
-                        className="w-9 h-9 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer bg-white"
-                        title="Pick Custom Color"
-                      />
-                      <input
-                        type="text"
-                        value={formData.titleColor}
-                        onChange={(e) => setFormData({ ...formData, titleColor: e.target.value })}
-                        placeholder="#0f172a (Default)"
-                        className="flex-1 px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-mono font-bold text-slate-800 dark:text-white"
+                        required
+                        value={formData.title}
+                        onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                        className="w-full px-3.5 py-2 bg-slate-50/80 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-blue-400 focus:bg-white transition-colors"
+                        placeholder="e.g. UPPSC Civil Judge Recruitment 2026"
                       />
                     </div>
-                    {/* Quick Color Swatches */}
-                    <div className="flex items-center gap-1.5 pt-1">
-                      {[
-                        { color: '#0f172a', name: 'Dark' },
-                        { color: '#2563eb', name: 'Blue' },
-                        { color: '#059669', name: 'Green' },
-                        { color: '#dc2626', name: 'Red' },
-                        { color: '#d97706', name: 'Amber' },
-                        { color: '#7c3aed', name: 'Purple' }
-                      ].map(swatch => (
-                        <button
-                          key={swatch.color}
-                          type="button"
-                          onClick={() => setFormData({ ...formData, titleColor: swatch.color })}
-                          style={{ backgroundColor: swatch.color }}
-                          className={`w-5 h-5 rounded-full border border-white shadow-xs transition-transform hover:scale-125 ${formData.titleColor === swatch.color ? 'ring-2 ring-blue-500 scale-110' : ''}`}
-                          title={swatch.name}
+
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-extrabold text-slate-700 block">
+                        Short Description (Card Preview)
+                      </label>
+                      <input
+                        value={formData.shortDescription}
+                        onChange={(e) => setFormData({ ...formData, shortDescription: e.target.value })}
+                        className="w-full px-3.5 py-2 bg-slate-50/80 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-blue-400 focus:bg-white transition-colors"
+                        placeholder="Short 1-2 sentence preview"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-extrabold text-slate-700 block">
+                        Full Description <span className="text-rose-500">*</span>
+                      </label>
+                      <textarea
+                        required
+                        value={formData.description}
+                        onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                        className="w-full px-3.5 py-2 bg-slate-50/80 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 outline-none focus:border-blue-400 focus:bg-white transition-colors h-28 resize-none leading-relaxed"
+                        placeholder="Provide full description, offers, requirements, or instructions..."
+                      />
+                    </div>
+                  </div>
+
+                  {/* Card 2: Notice Icon */}
+                  <div className="bg-white/95 rounded-2xl p-4 border border-white/90 shadow-xs space-y-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+                        <ImageIcon className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-extrabold text-slate-900 leading-none">Notice Icon</h4>
+                        <p className="text-[10px] text-slate-500 font-medium mt-0.5">Select a preset icon or use a custom emoji or upload your own.</p>
+                      </div>
+                    </div>
+
+                    {/* Preset Emojis */}
+                    <div className="grid grid-cols-5 gap-1.5">
+                      {EMOJI_PRESETS.map((item) => {
+                        const isPicked = formData.icon === item.emoji && !selectedFile;
+                        return (
+                          <button
+                            key={item.emoji}
+                            type="button"
+                            onClick={() => {
+                              setFormData({ ...formData, icon: item.emoji, iconType: 'emoji' });
+                              setSelectedFile(null);
+                              setFilePreview(null);
+                            }}
+                            className={`py-1.5 px-1 rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer ${
+                              isPicked
+                                ? 'bg-blue-600 text-white border-blue-600 shadow-sm shadow-blue-500/25'
+                                : 'bg-slate-50/80 text-slate-700 border-slate-200/80 hover:bg-white hover:border-blue-300'
+                            }`}
+                          >
+                            <span className="text-base leading-none">{item.emoji}</span>
+                            <span className="text-[9px] font-bold truncate max-w-full">{item.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <span className="text-[10px] text-slate-600 font-bold block mb-1">Custom Emoji</span>
+                        <input
+                          value={formData.icon}
+                          onChange={(e) => {
+                            setFormData({ ...formData, icon: e.target.value, iconType: 'emoji' });
+                            setSelectedFile(null);
+                            setFilePreview(null);
+                          }}
+                          className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-blue-400"
+                          placeholder="e.g. 🎁, 🚀"
                         />
-                      ))}
-                    </div>
-                  </div>
+                      </div>
 
-                  {/* Description Color */}
-                  <div className="space-y-1.5">
-                    <span className="text-[10px] text-slate-500 font-bold block">Description Font Color</span>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={formData.descriptionColor || '#475569'}
-                        onChange={(e) => setFormData({ ...formData, descriptionColor: e.target.value })}
-                        className="w-9 h-9 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer bg-white"
-                        title="Pick Custom Color"
-                      />
-                      <input
-                        type="text"
-                        value={formData.descriptionColor}
-                        onChange={(e) => setFormData({ ...formData, descriptionColor: e.target.value })}
-                        placeholder="#475569 (Default)"
-                        className="flex-1 px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-mono font-bold text-slate-800 dark:text-white"
-                      />
-                    </div>
-                    {/* Quick Color Swatches */}
-                    <div className="flex items-center gap-1.5 pt-1">
-                      {[
-                        { color: '#475569', name: 'Slate' },
-                        { color: '#1e293b', name: 'Charcoal' },
-                        { color: '#1e40af', name: 'Navy' },
-                        { color: '#065f46', name: 'Forest' },
-                        { color: '#991b1b', name: 'Wine' },
-                        { color: '#78350f', name: 'Bronze' }
-                      ].map(swatch => (
-                        <button
-                          key={swatch.color}
-                          type="button"
-                          onClick={() => setFormData({ ...formData, descriptionColor: swatch.color })}
-                          style={{ backgroundColor: swatch.color }}
-                          className={`w-5 h-5 rounded-full border border-white shadow-xs transition-transform hover:scale-125 ${formData.descriptionColor === swatch.color ? 'ring-2 ring-blue-500 scale-110' : ''}`}
-                          title={swatch.name}
+                      <div>
+                        <span className="text-[10px] text-slate-600 font-bold block mb-1">Or Upload Custom Icon Image</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => {
+                            if (e.target.files && e.target.files[0]) {
+                              setSelectedFile(e.target.files[0]);
+                              setFilePreview(URL.createObjectURL(e.target.files[0]));
+                              setFormData({ ...formData, iconType: 'image' });
+                            }
+                          }}
+                          className="w-full text-[10px] text-slate-500 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[10px] file:font-black file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer"
                         />
-                      ))}
+                      </div>
                     </div>
+
+                    {filePreview && (
+                      <div className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+                        <div className="flex items-center gap-2.5">
+                          <img src={filePreview} alt="Preview" className="w-8 h-8 object-contain rounded-lg bg-white border border-slate-200 p-0.5" />
+                          <span className="text-xs text-slate-700 font-bold">Image icon selected</span>
+                        </div>
+                        <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+                      </div>
+                    )}
                   </div>
                 </div>
-              </div>
 
-              {/* Category Type (with Gradient Letters) & Priority */}
-              <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">
-                    Category Type (Letter Gradient Style)
-                  </label>
-                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                    {CATEGORIES.map((cat) => {
-                      const isSelected = formData.type === cat;
-                      const catGrad = getCategoryGradient(cat);
-                      return (
+                {/* ── RIGHT COLUMN (Appearance + Action Link + Scheduling & Expiry) ── */}
+                <div className="lg:col-span-7 flex flex-col gap-4">
+                  {/* Card 3: Appearance */}
+                  <div className="bg-white/95 rounded-2xl p-4 border border-white/90 shadow-xs space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                          <Palette className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <h4 className="text-sm font-extrabold text-slate-900 leading-none">Appearance</h4>
+                          <p className="text-[10px] text-slate-500 font-medium mt-0.5">Set colors, category, badge text and priority for the notice.</p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, titleColor: '', descriptionColor: '' })}
+                        className="text-[11px] font-bold text-blue-600 hover:text-blue-800 inline-flex items-center gap-1 cursor-pointer shrink-0"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Reset to Defaults</span>
+                      </button>
+                    </div>
+
+                    {/* Title & Description Font Colors */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <span className="text-[11px] text-slate-700 font-bold block">Title Font Color</span>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="color"
+                            value={formData.titleColor || '#0f172a'}
+                            onChange={(e) => setFormData({ ...formData, titleColor: e.target.value })}
+                            className="w-8 h-8 p-0.5 rounded-lg border border-slate-200 cursor-pointer bg-white shrink-0"
+                          />
+                          <input
+                            type="text"
+                            value={formData.titleColor}
+                            onChange={(e) => setFormData({ ...formData, titleColor: e.target.value })}
+                            placeholder="#0f172a (Default)"
+                            className="flex-1 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-800 outline-none"
+                          />
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          {[
+                            { color: '#0f172a', name: 'Dark' },
+                            { color: '#2563eb', name: 'Blue' },
+                            { color: '#059669', name: 'Green' },
+                            { color: '#dc2626', name: 'Red' },
+                            { color: '#d97706', name: 'Amber' },
+                            { color: '#7c3aed', name: 'Purple' }
+                          ].map(swatch => (
+                            <button
+                              key={swatch.color}
+                              type="button"
+                              onClick={() => setFormData({ ...formData, titleColor: swatch.color })}
+                              style={{ backgroundColor: swatch.color }}
+                              className={`w-4.5 h-4.5 rounded-full border border-white shadow-xs transition-transform hover:scale-125 cursor-pointer ${formData.titleColor === swatch.color ? 'ring-2 ring-blue-500 scale-110' : ''}`}
+                              title={swatch.name}
+                            />
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <span className="text-[11px] text-slate-700 font-bold block">Description Font Color</span>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="color"
+                            value={formData.descriptionColor || '#475569'}
+                            onChange={(e) => setFormData({ ...formData, descriptionColor: e.target.value })}
+                            className="w-8 h-8 p-0.5 rounded-lg border border-slate-200 cursor-pointer bg-white shrink-0"
+                          />
+                          <input
+                            type="text"
+                            value={formData.descriptionColor}
+                            onChange={(e) => setFormData({ ...formData, descriptionColor: e.target.value })}
+                            placeholder="#475569 (Default)"
+                            className="flex-1 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-800 outline-none"
+                          />
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          {[
+                            { color: '#475569', name: 'Slate' },
+                            { color: '#1e293b', name: 'Charcoal' },
+                            { color: '#1e40af', name: 'Navy' },
+                            { color: '#065f46', name: 'Forest' },
+                            { color: '#991b1b', name: 'Wine' },
+                            { color: '#78350f', name: 'Bronze' }
+                          ].map(swatch => (
+                            <button
+                              key={swatch.color}
+                              type="button"
+                              onClick={() => setFormData({ ...formData, descriptionColor: swatch.color })}
+                              style={{ backgroundColor: swatch.color }}
+                              className={`w-4.5 h-4.5 rounded-full border border-white shadow-xs transition-transform hover:scale-125 cursor-pointer ${formData.descriptionColor === swatch.color ? 'ring-2 ring-blue-500 scale-110' : ''}`}
+                              title={swatch.name}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Category Type */}
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-bold text-slate-700 block">
+                        Category Type (Letter Gradient Style)
+                      </label>
+                      <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                        {CATEGORIES.map((cat) => {
+                          const isSelected = formData.type === cat;
+                          const catGrad = getCategoryGradient(cat);
+                          return (
+                            <button
+                              key={cat}
+                              type="button"
+                              onClick={() => setFormData({ ...formData, type: cat })}
+                              className={`py-1.5 px-2 rounded-full border text-center transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                                isSelected
+                                  ? 'bg-white border-purple-500 ring-2 ring-purple-500/20 shadow-sm'
+                                  : 'bg-slate-50/80 border-slate-200 hover:border-slate-300'
+                              }`}
+                            >
+                              <span className={`w-1.5 h-1.5 rounded-full ${catGrad.dot}`} />
+                              <span className={`text-[10px] font-black uppercase tracking-wide ${catGrad.textGradient}`}>
+                                {cat}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Badge Text + Priority Order */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-bold text-slate-700 block">Badge Text</label>
+                        <div className="relative flex items-center">
+                          <Tag className="w-3.5 h-3.5 text-slate-400 absolute left-3" />
+                          <input
+                            value={formData.badge}
+                            onChange={(e) => setFormData({ ...formData, badge: e.target.value })}
+                            className="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-blue-400"
+                            placeholder="LIVE"
+                          />
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-bold text-slate-700 block">Priority Order</label>
+                        <select
+                          value={formData.priority}
+                          onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
+                          className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-blue-400 cursor-pointer"
+                        >
+                          <option value="Normal">Normal Priority</option>
+                          <option value="High">High Priority (Top Placement)</option>
+                          <option value="Low">Low Priority</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Card 4: Action Link */}
+                  <div className="bg-white/95 rounded-2xl p-4 border border-white/90 shadow-xs space-y-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                        <Link2 className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-extrabold text-slate-900 leading-none">Action Link</h4>
+                        <p className="text-[10px] text-slate-500 font-medium mt-0.5">Configure action button text, link and its visual style.</p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-bold text-slate-700 block">Action Button Label (Optional)</label>
+                        <input
+                          value={formData.actionText}
+                          onChange={(e) => setFormData({ ...formData, actionText: e.target.value })}
+                          className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-blue-400"
+                          placeholder="Apply Now or View Details"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-bold text-slate-700 block">Action URL / Route (Optional)</label>
+                        <input
+                          value={formData.actionUrl}
+                          onChange={(e) => setFormData({ ...formData, actionUrl: e.target.value })}
+                          className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-blue-400"
+                          placeholder="e.g. /services/pan or https://..."
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-bold text-slate-700 block">Apply Now Button Color Style</label>
+                      <div className="grid grid-cols-2 gap-2.5">
                         <button
-                          key={cat}
                           type="button"
-                          onClick={() => setFormData({ ...formData, type: cat })}
-                          className={`py-2.5 px-2 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-1 ${
-                            isSelected
-                              ? 'bg-white dark:bg-slate-800 border-blue-500 ring-2 ring-blue-500/20 shadow-md scale-105'
-                              : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                          onClick={() => setFormData({ ...formData, actionButtonStyle: 'blue' })}
+                          className={`py-2 px-3 rounded-full border text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                            formData.actionButtonStyle !== 'gradient'
+                              ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                           }`}
                         >
-                          <span className={`w-1.5 h-1.5 rounded-full ${catGrad.dot}`} />
-                          <span className={`text-[11px] font-black uppercase tracking-wider ${catGrad.textGradient}`}>
-                            {cat}
-                          </span>
+                          <span className="w-2.5 h-2.5 rounded-full border border-current" />
+                          <span>Solid Blue (Classic)</span>
                         </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">
-                      Badge Text
-                    </label>
-                    <input
-                      value={formData.badge}
-                      onChange={(e) => setFormData({ ...formData, badge: e.target.value })}
-                      className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs font-bold text-slate-800 dark:text-white outline-none"
-                      placeholder="LIVE"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">
-                      Priority Order
-                    </label>
-                    <select
-                      value={formData.priority}
-                      onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
-                      className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs font-bold text-slate-800 dark:text-white outline-none"
-                    >
-                      <option value="Normal">Normal Priority</option>
-                      <option value="High">High Priority (Top Placement)</option>
-                      <option value="Low">Low Priority</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              {/* Action Button Label, URL & Style */}
-              <div className="space-y-3 p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-100 dark:border-slate-700">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center justify-between">
-                      <span>Action Button Label (Optional)</span>
-                      {formData.actionUrl && !formData.actionText && (
-                        <span className="text-[9px] text-blue-500 font-bold lowercase">(defaults to: "apply now")</span>
-                      )}
-                    </label>
-                    <input
-                      value={formData.actionText}
-                      onChange={(e) => setFormData({ ...formData, actionText: e.target.value })}
-                      className="w-full px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-white outline-none"
-                      placeholder="e.g. Apply Now or View Details"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">
-                      Action URL / Route (Optional)
-                    </label>
-                    <input
-                      value={formData.actionUrl}
-                      onChange={(e) => setFormData({ ...formData, actionUrl: e.target.value })}
-                      className="w-full px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-white outline-none"
-                      placeholder="e.g. /services/pan or https://..."
-                    />
-                  </div>
-                </div>
-
-                {/* Button Color/Gradient Selector */}
-                <div className="space-y-1.5 pt-1">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">
-                    Apply Now Button Color Style
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setFormData({ ...formData, actionButtonStyle: 'blue' })}
-                      className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-2 ${
-                        formData.actionButtonStyle !== 'gradient'
-                          ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-                          : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
-                      }`}
-                    >
-                      <span className="w-2.5 h-2.5 rounded-full bg-white shadow-xs" />
-                      <span>Solid Blue (Classic)</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFormData({ ...formData, actionButtonStyle: 'gradient' })}
-                      className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-2 ${
-                        formData.actionButtonStyle === 'gradient'
-                          ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white border-transparent shadow-sm'
-                          : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
-                      }`}
-                    >
-                      <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-amber-400 to-pink-500 shadow-xs" />
-                      <span>Multicolor Gradient</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Compact & Professional Date Picker (Start & Expiry with Calendar icon default Today 12:00 AM) */}
-              <div className="space-y-3 p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-100 dark:border-slate-700">
-                <div className="flex items-center justify-between">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                    Scheduling & Lifetime Expiry Logic
-                  </label>
-
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={formData.isLifetime}
-                      onChange={(e) => setFormData({ ...formData, isLifetime: e.target.checked })}
-                      className="w-4 h-4 text-emerald-600 rounded cursor-pointer"
-                    />
-                    <span className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">
-                      Lifetime Notice (Never Expires)
-                    </span>
-                  </label>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  {/* Start Date & Time */}
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] text-slate-500 font-bold">Start Date & Time (Optional)</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const now = new Date();
-                          const y = now.getFullYear();
-                          const m = String(now.getMonth() + 1).padStart(2, '0');
-                          const d = String(now.getDate()).padStart(2, '0');
-                          setFormData({ ...formData, startDate: `${y}-${m}-${d}T00:00` });
-                        }}
-                        className="text-[9px] font-black uppercase text-blue-600 hover:text-blue-700 bg-blue-50 dark:bg-blue-900/30 px-2 py-0.5 rounded-md flex items-center gap-1 transition-all cursor-pointer"
-                        title="Set to Current Date at 12:00 AM"
-                      >
-                        <Calendar className="w-3 h-3" />
-                        <span>Today 12:00 AM</span>
-                      </button>
-                    </div>
-
-                    <div className="relative flex items-center">
-                      <input
-                        type="datetime-local"
-                        value={formData.startDate}
-                        onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
-                        className="w-full pl-3 pr-10 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-white outline-none focus:border-blue-500 transition-colors shadow-xs"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const now = new Date();
-                          const y = now.getFullYear();
-                          const m = String(now.getMonth() + 1).padStart(2, '0');
-                          const d = String(now.getDate()).padStart(2, '0');
-                          setFormData({ ...formData, startDate: `${y}-${m}-${d}T00:00` });
-                        }}
-                        className="absolute right-2 p-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/40 rounded-lg transition-colors cursor-pointer"
-                        title="Click to set Current Date at 12:00 AM"
-                      >
-                        <Calendar className="w-4 h-4" />
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => setFormData({ ...formData, actionButtonStyle: 'gradient' })}
+                          className={`py-2 px-3 rounded-full border text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                            formData.actionButtonStyle === 'gradient'
+                              ? 'text-white border-transparent shadow-sm'
+                              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                          }`}
+                          style={formData.actionButtonStyle === 'gradient' ? { background: 'linear-gradient(90deg, #06b6d4 0%, #2563eb 45%, #ec4899 80%, #f59e0b 100%)' } : undefined}
+                        >
+                          <span className="w-2.5 h-2.5 rounded-full border border-current" />
+                          <span>Multicolor Gradient</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Expiry Date & Time */}
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] text-slate-500 font-bold">
-                        Expiry Date {!formData.isLifetime ? '(Automatic Removal)' : '(Lifetime Active)'}
-                      </span>
-                      {!formData.isLifetime && (
-                        <div className="flex items-center gap-1">
+                  {/* Card 5: Scheduling & Expiry */}
+                  <div className="bg-white/95 rounded-2xl p-4 border border-white/90 shadow-xs space-y-3">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-xl bg-sky-50 text-blue-600 flex items-center justify-center shrink-0">
+                          <Calendar className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <h4 className="text-sm font-extrabold text-slate-900 leading-none">Scheduling &amp; Expiry</h4>
+                          <p className="text-[10px] text-slate-500 font-medium mt-0.5">Set start and end time or make it a lifetime notice.</p>
+                        </div>
+                      </div>
+
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={formData.isLifetime}
+                          onChange={(e) => setFormData({ ...formData, isLifetime: e.target.checked })}
+                          className="w-4 h-4 text-emerald-600 rounded cursor-pointer"
+                        />
+                        <span className="text-xs font-extrabold text-emerald-600">
+                          Lifetime Notice (Never Expires)
+                        </span>
+                      </label>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[10px] text-slate-600 font-bold">Start Date &amp; Time (Optional)</span>
                           <button
                             type="button"
                             onClick={() => {
@@ -1712,92 +1696,104 @@ const LiveNoticesManager: React.FC = () => {
                               const y = now.getFullYear();
                               const m = String(now.getMonth() + 1).padStart(2, '0');
                               const d = String(now.getDate()).padStart(2, '0');
-                              setFormData({ ...formData, expiryDate: `${y}-${m}-${d}T00:00` });
+                              setFormData({ ...formData, startDate: `${y}-${m}-${d}T00:00` });
                             }}
-                            className="text-[9px] font-black uppercase text-amber-600 hover:text-amber-700 bg-amber-50 dark:bg-amber-900/30 px-2 py-0.5 rounded-md flex items-center gap-1 transition-all cursor-pointer"
-                            title="Set to Current Date at 12:00 AM"
+                            className="text-[9px] font-black uppercase text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md cursor-pointer"
                           >
-                            <Calendar className="w-3 h-3" />
-                            <span>Today 12:00 AM</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const now = new Date();
-                              now.setDate(now.getDate() + 30);
-                              const y = now.getFullYear();
-                              const m = String(now.getMonth() + 1).padStart(2, '0');
-                              const d = String(now.getDate()).padStart(2, '0');
-                              setFormData({ ...formData, expiryDate: `${y}-${m}-${d}T00:00` });
-                            }}
-                            className="text-[9px] font-black uppercase text-emerald-600 hover:text-emerald-700 bg-emerald-50 dark:bg-emerald-900/30 px-2 py-0.5 rounded-md transition-all cursor-pointer"
-                            title="Set +30 Days at 12:00 AM"
-                          >
-                            +30d
+                            Today 12:00 AM
                           </button>
                         </div>
-                      )}
+                        <input
+                          type="datetime-local"
+                          value={formData.startDate}
+                          onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
+                          className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-blue-400"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[10px] text-slate-600 font-bold">
+                            Expiry Date {!formData.isLifetime ? '(Auto Removal)' : '(Lifetime)'}
+                          </span>
+                          {!formData.isLifetime && (
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const now = new Date();
+                                  const y = now.getFullYear();
+                                  const m = String(now.getMonth() + 1).padStart(2, '0');
+                                  const d = String(now.getDate()).padStart(2, '0');
+                                  setFormData({ ...formData, expiryDate: `${y}-${m}-${d}T00:00` });
+                                }}
+                                className="text-[9px] font-black uppercase text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md cursor-pointer"
+                              >
+                                Today 12:00 AM
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const now = new Date();
+                                  now.setDate(now.getDate() + 30);
+                                  const y = now.getFullYear();
+                                  const m = String(now.getMonth() + 1).padStart(2, '0');
+                                  const d = String(now.getDate()).padStart(2, '0');
+                                  setFormData({ ...formData, expiryDate: `${y}-${m}-${d}T00:00` });
+                                }}
+                                className="text-[9px] font-black uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md cursor-pointer"
+                              >
+                                +30d
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                        <input
+                          type="datetime-local"
+                          disabled={formData.isLifetime}
+                          value={formData.expiryDate}
+                          onChange={(e) => setFormData({ ...formData, expiryDate: e.target.value })}
+                          className={`w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-blue-400 ${formData.isLifetime ? 'opacity-40 cursor-not-allowed' : ''}`}
+                        />
+                      </div>
                     </div>
 
-                    <div className="relative flex items-center">
-                      <input
-                        type="datetime-local"
-                        disabled={formData.isLifetime}
-                        value={formData.expiryDate}
-                        onChange={(e) => setFormData({ ...formData, expiryDate: e.target.value })}
-                        className={`w-full pl-3 pr-10 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-white outline-none focus:border-blue-500 transition-colors shadow-xs ${
-                          formData.isLifetime ? 'opacity-40 cursor-not-allowed bg-slate-100 dark:bg-slate-900' : ''
-                        }`}
-                      />
-                      <button
-                        type="button"
-                        disabled={formData.isLifetime}
-                        onClick={() => {
-                          const now = new Date();
-                          const y = now.getFullYear();
-                          const m = String(now.getMonth() + 1).padStart(2, '0');
-                          const d = String(now.getDate()).padStart(2, '0');
-                          setFormData({ ...formData, expiryDate: `${y}-${m}-${d}T00:00` });
-                        }}
-                        className={`absolute right-2 p-1.5 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/40 rounded-lg transition-colors cursor-pointer ${
-                          formData.isLifetime ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''
-                        }`}
-                        title="Click to set Current Date at 12:00 AM"
-                      >
-                        <Calendar className="w-4 h-4" />
-                      </button>
-                    </div>
+                    {/* Broadcast Status Bar */}
+                    <button
+                      type="button"
+                      onClick={() => setFormData({ ...formData, status: !formData.status })}
+                      className={`w-full py-2.5 rounded-xl border text-xs font-black transition-all cursor-pointer ${
+                        formData.status
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                          : 'bg-slate-100 border-slate-200 text-slate-500'
+                      }`}
+                    >
+                      {formData.status ? '● NOTICE WILL BE BROADCAST LIVE' : '○ NOTICE IS DISABLED (DRAFT)'}
+                    </button>
                   </div>
                 </div>
               </div>
 
-              {/* Status Toggle Button */}
-              <div className="pt-2">
+              {/* Footer Buttons */}
+              <div className="flex items-center gap-3 pt-1 shrink-0">
                 <button
                   type="button"
-                  onClick={() => setFormData({ ...formData, status: !formData.status })}
-                  className={`w-full py-3.5 rounded-2xl border text-xs font-black transition-all cursor-pointer ${
-                    formData.status
-                      ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 text-emerald-600 dark:text-emerald-400'
-                      : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400'
-                  }`}
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-7 py-3 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer shadow-2xs"
                 >
-                  {formData.status ? '● NOTICE WILL BE BROADCASTED LIVE' : '○ NOTICE IS DISABLED (DRAFT)'}
+                  <X size={15} />
+                  <span>Cancel</span>
                 </button>
-              </div>
-
-              {/* Submit Button */}
-              <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
                 <button
                   disabled={submitting}
                   type="submit"
-                  className="w-full py-4 bg-red-600 text-white rounded-2xl font-black text-xs hover:bg-red-700 transition-all shadow-xl shadow-red-500/20 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+                  className="flex-1 py-3 rounded-full text-white font-black text-xs uppercase tracking-wider transition-all shadow-lg shadow-blue-500/25 hover:brightness-105 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+                  style={{ background: 'linear-gradient(90deg, #06b6d4 0%, #2563eb 35%, #ec4899 72%, #f59e0b 100%)' }}
                 >
                   {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Megaphone size={16} />}
                   {editingNotice ? 'UPDATE NOTICE' : 'BROADCAST NOTICE NOW'}
                 </button>
               </div>
-
             </form>
           </div>
         </div>

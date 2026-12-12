@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { CAROUSEL_IMAGES } from '../constants';
-import { ChevronRight, ChevronLeft, BellRing, Sparkles, ShieldCheck, Zap, AlertTriangle, Briefcase, Megaphone, CreditCard, Info, Clock, X, ExternalLink } from 'lucide-react';
+import { ChevronRight, ChevronLeft, ArrowRight, BellRing, Sparkles, ShieldCheck, Zap, AlertTriangle, Briefcase, Megaphone, CreditCard, Info, Clock, X, ExternalLink, Layers, Star, FileText } from 'lucide-react';
 import { getMediaUrl } from '../src/api/axios';
 import api from '../src/api/axios';
 
@@ -25,7 +25,7 @@ interface NoticeSettings {
 }
 
 const DEFAULT_SETTINGS: NoticeSettings = {
-  visibleCount: 2,
+  visibleCount: 3,
   autoAnimation: true,
   animationType: 'scroll',
   animationDirection: 'up',
@@ -64,6 +64,7 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
   const [carouselSettings, setCarouselSettings] = useState<CarouselSettings>(DEFAULT_CAROUSEL_SETTINGS);
   const [startIndex, setStartIndex] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedNotice, setSelectedNotice] = useState<any | null>(null);
   const [isAnimating, setIsAnimating] = useState(false);
   const [expandedNoticeId, setExpandedNoticeId] = useState<string | null>(null);
   const [isHovered, setIsHovered] = useState(false);
@@ -84,7 +85,7 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
           setSettings({
             ...DEFAULT_SETTINGS,
             ...res.data.data,
-            visibleCount: Math.min(6, Math.max(2, Number(res.data.data.visibleCount) || 2))
+            visibleCount: Math.min(6, Math.max(3, Number(res.data.data.visibleCount) || 3))
           });
         }
       } catch (err) {
@@ -158,7 +159,7 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
   }, [messages, currentTime]);
 
   const totalNotices = allActiveMessages.length;
-  const visibleCount = Math.min(settings.visibleCount || 2, Math.max(1, totalNotices));
+  const visibleCount = Math.min(settings.visibleCount || 3, Math.max(1, totalNotices));
 
   // Determine currently visible notices slice
   const displayMessages = useMemo(() => {
@@ -413,9 +414,9 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
   };
 
   const getCardHeightClass = () => {
-    if (visibleCount <= 2) return 'p-3.5 sm:p-4 min-h-[95px]';
-    if (visibleCount === 3) return 'p-2.5 sm:p-3 min-h-[72px]';
-    return 'p-2 sm:p-2.5 min-h-[58px]';
+    if (visibleCount <= 2) return 'py-3 px-3 sm:py-3.5 sm:px-3.5';
+    if (visibleCount === 3) return 'py-2 px-2.5 sm:py-2.5 sm:px-3';
+    return 'py-1.5 px-2.5';
   };
 
   // Compute capped window of max 5 dots centered around activeSlide
@@ -559,120 +560,142 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
 
         {/* IMPORTANT LIVE NOTICES BOX (RIGHT 40%) */}
         <div
-          className="lg:w-[40%] min-h-[340px] md:h-[425px] rounded-2xl md:rounded-[28px] p-[1px] bg-gradient-to-br from-rose-200/75 via-slate-200/80 to-sky-300/70 dark:from-rose-500/25 dark:via-white/10 dark:to-sky-500/25 shadow-[0_14px_40px_-12px_rgba(15,23,42,0.12)] flex flex-col relative group transition-all duration-500"
+          className="lg:w-[40%] min-h-[360px] md:h-[425px] rounded-2xl md:rounded-[28px] p-[1.5px] bg-gradient-to-br from-amber-300/85 via-blue-200/75 to-amber-300/85 dark:from-amber-400/35 dark:via-white/10 dark:to-sky-500/25 shadow-[0_14px_40px_-12px_rgba(15,23,42,0.14)] flex flex-col relative group transition-all duration-500"
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
           onTouchStart={() => setIsTouched(true)}
           onTouchEnd={() => setIsTouched(false)}
         >
-          <div className="w-full h-full bg-white/95 dark:bg-slate-900 rounded-[15px] md:rounded-[27px] flex flex-col p-4 md:p-5 relative overflow-hidden flex-1">
+          <div className="w-full h-full bg-white/95 dark:bg-slate-900 rounded-[14.5px] md:rounded-[26.5px] flex flex-col relative overflow-hidden flex-1">
 
-            {/* 1. HEADER AREA */}
-            <div className="flex items-center justify-between mb-3.5 shrink-0 relative z-10 px-0.5">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-rose-50 dark:bg-rose-500/15 rounded-xl text-rose-500 border border-rose-100/80 dark:border-rose-500/20 shadow-2xs">
-                  <Megaphone className="w-5 h-5 text-rose-500" strokeWidth={2.2} />
+            {/* 1. NAVY & GOLD CURVED HEADER BANNER (Matching Screenshot) */}
+            <div className="relative shrink-0 bg-gradient-to-r from-[#062466] via-[#0b3b99] to-[#082c75] px-4 py-3 border-b-[2.5px] border-amber-400/90 flex items-center justify-between gap-2 overflow-hidden">
+              {/* Subtle highlight sheen */}
+              <div className="pointer-events-none absolute -top-6 -left-6 w-32 h-20 rounded-full bg-sky-400/20 blur-xl" />
+
+              <div className="flex items-center gap-2.5 min-w-0 relative z-10">
+                <div className="w-9 h-9 rounded-xl bg-white/12 border border-white/20 flex items-center justify-center shrink-0 shadow-inner">
+                  <Megaphone className="w-5 h-5 text-amber-300 -rotate-12" strokeWidth={2.2} />
                 </div>
-                <h3 className="font-black text-[#031338] dark:text-white text-lg sm:text-[21px] tracking-tight leading-none">
-                  Live Notices
-                </h3>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="leading-none">
+                    <h3 className="font-black text-base sm:text-lg tracking-tight text-white">
+                      Live <span className="text-amber-300">Notices</span>
+                    </h3>
+                    <div className="h-[2px] w-16 mt-1 rounded-full bg-gradient-to-r from-pink-500 via-amber-400 to-transparent" />
+                  </div>
+                  <span className="hidden sm:inline-block h-6 w-px bg-white/25 shrink-0" />
+                  <p className="hidden sm:block text-[10px] font-semibold text-blue-100/90 leading-tight">
+                    Latest Updates<br />&amp; Announcements
+                  </p>
+                </div>
               </div>
 
-              <div className="relative">
-                <BellRing className="w-7 h-7 text-amber-500 drop-shadow-sm animate-bounce" strokeWidth={2.2} />
+              <div className="relative z-10 w-10 h-10 rounded-xl bg-[#041a4d]/80 border border-white/15 flex items-center justify-center shrink-0 shadow-inner">
+                <BellRing className="w-5 h-5 text-amber-300 animate-bounce" strokeWidth={2.2} />
                 {totalNotices > 0 && (
-                  <div className="absolute -top-1 -right-1 bg-[#ef4444] text-white text-[10px] font-black w-[19px] h-[19px] flex items-center justify-center rounded-full border-2 border-white dark:border-slate-900 shadow-sm">
+                  <span className="absolute -top-1.5 -right-1.5 bg-[#ef4444] text-white text-[10px] font-black min-w-[19px] h-[19px] px-1 flex items-center justify-center rounded-full border-2 border-[#082c75] shadow-sm">
                     {totalNotices}
-                  </div>
+                  </span>
                 )}
               </div>
             </div>
 
-            {/* 2. NOTICE CARDS AREA (ANIMATED / EXPANDABLE) */}
+            {/* 2. NOTICE CARDS AREA */}
             <div
-              className={`flex-1 flex flex-col gap-2.5 overflow-hidden relative z-10 pb-1 px-0.5 transition-all duration-500 ease-out ${getAnimationClasses()}`}
+              className={`flex-1 flex flex-col gap-2.5 overflow-hidden relative z-10 px-3.5 pt-3 pb-1 transition-all duration-500 ease-out ${getAnimationClasses()}`}
               style={{ transitionDuration: `${settings.animationDuration || 600}ms` }}
             >
               {displayMessages.length > 0 ? (
                 displayMessages.map((msg, idx) => {
                   const noticeId = msg._id || msg.id || String(idx);
-                  const isExpanded = expandedNoticeId === noticeId;
                   const noticeTitle = msg.title || (msg.text?.includes(':') ? msg.text.split(':')[0] : msg.text) || 'OFFICIAL NOTICE';
                   const descriptionText = msg.description || msg.shortDescription || (msg.text?.includes(':') ? msg.text.split(':')[1] : msg.text) || '';
+                  const isPinkVariant = idx % 2 === 0;
 
                   return (
                     <div
                       key={noticeId}
-                      className={`${getCardHeightClass()} rounded-2xl bg-white dark:bg-slate-800/90 shadow-[0_3px_16px_rgba(15,23,42,0.04)] border border-slate-100 dark:border-slate-700/80 flex gap-3 items-start relative overflow-hidden transition-all duration-300 ${msg.actionUrl ? 'cursor-pointer hover:border-blue-200 dark:hover:border-blue-500/30' : ''}`}
-                      onClick={() => {
-                        if (msg.actionUrl) {
-                          window.open(msg.actionUrl, msg.actionUrl.startsWith('http') ? '_blank' : '_self');
-                        }
-                      }}
+                      onClick={() => setSelectedNotice(msg)}
+                      className={`${getCardHeightClass()} rounded-2xl bg-white dark:bg-slate-800/95 shadow-[0_4px_18px_rgba(15,23,42,0.06)] border border-slate-100 dark:border-slate-700/80 flex items-center gap-3 relative overflow-hidden transition-all duration-300 cursor-pointer hover:shadow-md hover:border-blue-200 dark:hover:border-blue-500/40 group/card`}
                     >
-                      {/* Soft ambient left-side tint matching reference */}
+                      {/* Left Colored Accent Strip */}
                       <div
-                        className={`absolute left-0 top-0 bottom-0 w-24 bg-gradient-to-r pointer-events-none ${
-                          idx % 2 === 0
-                            ? 'from-amber-100/55 via-orange-50/20'
-                            : 'from-purple-100/55 via-sky-50/20'
-                        } dark:from-blue-500/10 to-transparent z-0`}
+                        className={`absolute left-0 top-0 bottom-0 w-1.5 ${
+                          isPinkVariant
+                            ? 'bg-gradient-to-b from-pink-500 via-rose-500 to-amber-500'
+                            : 'bg-gradient-to-b from-blue-600 via-indigo-600 to-sky-500'
+                        }`}
                       />
 
-                      {/* Icon Container */}
-                      <div className="shrink-0 w-10 h-10 sm:w-11 sm:h-11 bg-white dark:bg-slate-900 rounded-xl shadow-xs border border-slate-200/70 dark:border-slate-700 flex items-center justify-center z-10 mt-0.5">
-                        {renderNoticeIcon(msg)}
+                      {/* Icon Box */}
+                      <div
+                        className={`ml-1.5 shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center border ${
+                          isPinkVariant
+                            ? 'bg-pink-50 dark:bg-pink-500/10 border-pink-100 dark:border-pink-500/20 text-pink-600'
+                            : 'bg-blue-50 dark:bg-blue-500/10 border-blue-100 dark:border-blue-500/20 text-blue-600'
+                        }`}
+                      >
+                        {msg.iconType === 'image' && msg.iconImage ? (
+                          renderNoticeIcon(msg)
+                        ) : (
+                          <FileText className="w-5 h-5" />
+                        )}
                       </div>
 
                       {/* Notice Content */}
-                      <div className="flex-1 min-w-0 z-10 flex flex-col justify-center">
-                        <div className="flex items-start justify-between gap-2">
-                          <h4
-                            style={{ color: msg.titleColor || undefined }}
-                            className="text-[#031338] dark:text-white font-extrabold text-[12.5px] sm:text-[13.5px] uppercase tracking-tight line-clamp-2 leading-snug"
-                          >
-                            {noticeTitle}
-                          </h4>
-                          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-                        </div>
-
-                        <div className="flex items-center gap-1.5 my-1 flex-wrap">
-                          <span className="inline-flex items-center gap-1 bg-[#fff1f2] dark:bg-rose-500/15 text-[#f43f5e] dark:text-rose-400 text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">
-                            <span className="w-1 h-1 rounded-full bg-rose-500 animate-pulse" />
+                      <div className="flex-1 min-w-0 flex flex-col justify-center">
+                        <div className="flex items-center gap-1.5 mb-1 flex-wrap">
+                          <span className="inline-flex items-center gap-1 bg-rose-500 text-white text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider shadow-2xs">
+                            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
                             <span>{msg.badge || 'LIVE'}</span>
                           </span>
-                          {renderCategoryBadge(msg.type || 'Important')}
-                        </div>
-
-                        <div className="flex flex-col gap-1">
-                          <p
-                            style={{ color: msg.descriptionColor || undefined }}
-                            className={`text-[11.5px] sm:text-[12.5px] text-slate-600 dark:text-slate-300 font-medium leading-relaxed ${
-                              isExpanded ? 'max-h-36 overflow-y-auto pr-1 custom-scroll' : 'line-clamp-2'
+                          <span
+                            className={`inline-flex items-center gap-1 text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider text-white ${
+                              isPinkVariant
+                                ? 'bg-gradient-to-r from-purple-600 to-fuchsia-600'
+                                : 'bg-gradient-to-r from-blue-600 to-indigo-600'
                             }`}
                           >
-                            {renderHighlightedText(descriptionText)}
-                          </p>
-
-                          {(msg.actionUrl || descriptionText.length > 50) && (
-                            <div className="flex items-center justify-between gap-2 pt-0.5 flex-wrap">
-                              {renderActionButton(msg, false)}
-
-                              {descriptionText.length > 50 && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setExpandedNoticeId(isExpanded ? null : noticeId);
-                                  }}
-                                  className="text-blue-600 hover:text-blue-700 dark:text-sky-400 font-bold text-[11px] inline-flex items-center gap-0.5 shrink-0 whitespace-nowrap cursor-pointer select-none transition-colors ml-auto pl-1"
-                                >
-                                  {isExpanded ? 'See Less <' : 'See More >'}
-                                </button>
-                              )}
-                            </div>
-                          )}
+                            <Star className="w-2.5 h-2.5 fill-white" />
+                            <span>{msg.type || 'SPECIAL'}</span>
+                          </span>
                         </div>
+
+                        <h4
+                          style={{ color: msg.titleColor || undefined }}
+                          className={`text-[#0f172a] dark:text-white font-extrabold text-[13px] sm:text-[14px] tracking-tight leading-snug ${
+                            visibleCount >= 3 ? 'line-clamp-1' : 'line-clamp-2'
+                          }`}
+                        >
+                          {noticeTitle}
+                        </h4>
+
+                        <p
+                          style={{ color: msg.descriptionColor || undefined }}
+                          className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-300 font-medium line-clamp-1 mt-0.5"
+                        >
+                          {descriptionText}
+                        </p>
+                      </div>
+
+                      {/* Right Divider + Circular Arrow Button */}
+                      <div className="shrink-0 pl-2.5 border-l border-slate-100 dark:border-slate-700/70 flex items-center justify-center">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedNotice(msg);
+                          }}
+                          aria-label="View Notice Details"
+                          className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full text-white flex items-center justify-center shadow-md transition-transform group-hover/card:scale-105 active:scale-95 cursor-pointer ${
+                            isPinkVariant
+                              ? 'bg-gradient-to-br from-pink-500 to-orange-500 shadow-pink-500/30'
+                              : 'bg-gradient-to-br from-blue-600 to-indigo-600 shadow-blue-500/30'
+                          }`}
+                        >
+                          <ArrowRight className="w-4 h-4" strokeWidth={2.5} />
+                        </button>
                       </div>
                     </div>
                   );
@@ -686,23 +709,120 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
             </div>
 
             {/* 3. SLEEK ACTION BUTTON: "See All Notices →" */}
-            <div className="mt-auto pt-2.5 z-10">
+            <div className="mt-auto px-3.5 pb-3.5 pt-2 z-10 flex items-center justify-center gap-2.5">
+              {/* Left decorative speed lines */}
+              <div className="hidden sm:flex flex-col items-end gap-1 shrink-0 opacity-75">
+                <span className="w-6 h-0.5 rounded-full bg-gradient-to-r from-transparent to-purple-500" />
+                <span className="w-9 h-0.5 rounded-full bg-gradient-to-r from-transparent to-blue-500" />
+                <span className="w-5 h-0.5 rounded-full bg-gradient-to-r from-transparent to-amber-400" />
+              </div>
+
               <button
                 type="button"
                 onClick={() => setIsModalOpen(true)}
-                className="w-full py-3 rounded-full font-extrabold text-white text-sm shadow-[0_8px_22px_-6px_rgba(37,99,235,0.4)] flex items-center justify-center gap-2 relative overflow-hidden group/btn transition-all hover:scale-[1.015] active:scale-98 cursor-pointer"
-                style={{ background: 'linear-gradient(90deg, #0052cc 0%, #2563eb 38%, #10b981 68%, #f59e0b 86%, #ec4899 100%)' }}
+                className="flex-1 py-2.5 px-4 rounded-full font-extrabold text-white text-sm shadow-[0_8px_22px_-6px_rgba(37,99,235,0.45)] flex items-center justify-center gap-2.5 relative overflow-hidden group/btn transition-all hover:scale-[1.015] active:scale-98 cursor-pointer border border-white/30"
+                style={{ background: 'linear-gradient(90deg, #0052cc 0%, #2563eb 28%, #10b981 55%, #f59e0b 78%, #ec4899 100%)' }}
               >
                 <div className="absolute inset-0 bg-white/15 opacity-0 group-hover/btn:opacity-100 transition-opacity pointer-events-none" />
+                <Layers className="w-4 h-4 shrink-0" />
                 <span>See All Notices</span>
-                <ChevronRight className="w-4 h-4 group-hover/btn:translate-x-0.5 transition-transform" strokeWidth={2.5} />
+                <span className="w-5 h-5 rounded-full bg-white text-rose-500 flex items-center justify-center shrink-0 shadow-xs group-hover/btn:translate-x-0.5 transition-transform">
+                  <ArrowRight className="w-3 h-3" strokeWidth={3} />
+                </span>
               </button>
+
+              {/* Right decorative speed lines */}
+              <div className="hidden sm:flex flex-col items-start gap-1 shrink-0 opacity-75">
+                <span className="w-6 h-0.5 rounded-full bg-gradient-to-l from-transparent to-pink-500" />
+                <span className="w-9 h-0.5 rounded-full bg-gradient-to-l from-transparent to-amber-500" />
+                <span className="w-5 h-0.5 rounded-full bg-gradient-to-l from-transparent to-purple-500" />
+              </div>
             </div>
 
           </div>
         </div>
 
       </div>
+
+      {/* SINGLE NOTICE DETAIL POPUP (Opens on Arrow/Card Click; Click Outside Closes) */}
+      {selectedNotice && (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center p-4 sm:p-6 text-slate-900 dark:text-white"
+          onClick={() => setSelectedNotice(null)}
+        >
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" />
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-lg bg-[#fcfdfd] dark:bg-slate-900 rounded-[26px] shadow-2xl flex flex-col max-h-[85vh] overflow-hidden border border-slate-200 dark:border-slate-800 animate-in fade-in zoom-in-95 duration-200"
+          >
+            {/* Header */}
+            <div className="bg-gradient-to-r from-[#062466] via-[#0b3b99] to-[#082c75] px-5 py-4 border-b-[2.5px] border-amber-400/90 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0 text-amber-300">
+                  {renderNoticeIcon(selectedNotice)}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap mb-1">
+                    <span className="inline-flex items-center gap-1 bg-rose-500 text-white text-[9px] font-black px-2 py-0.5 rounded-full uppercase">
+                      <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                      {selectedNotice.badge || 'LIVE'}
+                    </span>
+                    <span className="bg-white/20 text-amber-200 text-[9px] font-black px-2 py-0.5 rounded-full uppercase">
+                      {selectedNotice.type || 'SPECIAL'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] font-semibold text-blue-100/90">Official Notice Details</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedNotice(null)}
+                className="p-2 bg-white/15 hover:bg-white/25 text-white rounded-full transition-colors cursor-pointer shrink-0"
+                aria-label="Close notice detail"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-5 sm:p-6 overflow-y-auto space-y-4 custom-scroll">
+              <h3
+                style={{ color: selectedNotice.titleColor || undefined }}
+                className="text-lg sm:text-xl font-black text-slate-900 dark:text-white leading-snug"
+              >
+                {selectedNotice.title || (selectedNotice.text?.includes(':') ? selectedNotice.text.split(':')[0] : selectedNotice.text) || 'OFFICIAL NOTICE'}
+              </h3>
+
+              <p
+                style={{ color: selectedNotice.descriptionColor || undefined }}
+                className="text-sm font-medium text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line"
+              >
+                {renderHighlightedText(
+                  selectedNotice.description ||
+                  selectedNotice.shortDescription ||
+                  (selectedNotice.text?.includes(':') ? selectedNotice.text.split(':')[1] : selectedNotice.text) ||
+                  ''
+                )}
+              </p>
+
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between flex-wrap gap-3 text-xs text-slate-500 font-semibold">
+                <div className="flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-slate-400" />
+                  {selectedNotice.isLifetime ? (
+                    <span className="text-emerald-600 dark:text-emerald-400 font-bold">Lifetime Active</span>
+                  ) : selectedNotice.expiryDate ? (
+                    <span>Valid till: {new Date(selectedNotice.expiryDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                  ) : (
+                    <span>Active Broadcast</span>
+                  )}
+                </div>
+
+                {renderActionButton(selectedNotice, true)}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ALL NOTICES MODAL (FULL VIEW) */}
       {isModalOpen && (
