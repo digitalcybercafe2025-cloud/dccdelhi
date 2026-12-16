@@ -5,8 +5,9 @@ const Settings = require('../models/Settings');
 const VisitorLog = require('../models/VisitorLog');
 const { sendTelegramAlert, escapeHtml } = require('../utils/telegramService');
 
-// Active website visitors tracking (sessionId -> lastSeenMs)
+// Active website visitors tracking (visitorId -> lastSeenMs)
 const activeVisitors = new Map();
+const recentAlertLock = new Map(); // Prevents simultaneous duplicate Telegram alerts
 const VISITOR_TTL_MS = 90 * 1000; // 90 seconds active window
 const VISIT_COOLDOWN_MS = 24 * 60 * 60 * 1000; // 24 hours deduplication window (no repeat count/alert within 24h)
 
@@ -33,28 +34,39 @@ const recordHeartbeat = async (req, res) => {
         pruneVisitors();
         const liveCount = activeVisitors.size;
 
+        // Synchronous lock to prevent parallel requests from sending duplicate alerts
+        const lockedAt = recentAlertLock.get(visitorId) || 0;
+        const isLocked = now - lockedAt < 30000;
+        if (!isHeartbeatOnly && !isLocked) {
+            recentAlertLock.set(visitorId, now);
+        }
+
         let visitorDoc = await VisitorLog.findOne({ visitorId });
         let isRepeatVisitor = false;
         let shouldNotify = false;
 
         if (!visitorDoc) {
-            visitorDoc = await VisitorLog.create({
-                visitorId,
-                isRepeat: false,
-                visitCount: 1,
-                lastPage: pageUrl,
-                firstVisitedAt: new Date(now),
-                lastSeenAt: new Date(now),
-                lastNotifiedAt: !isHeartbeatOnly ? new Date(now) : null,
-                userAgent: String(req.headers['user-agent'] || '').slice(0, 200)
-            });
-            shouldNotify = !isHeartbeatOnly;
+            try {
+                visitorDoc = await VisitorLog.create({
+                    visitorId,
+                    isRepeat: false,
+                    visitCount: 1,
+                    lastPage: pageUrl,
+                    firstVisitedAt: new Date(now),
+                    lastSeenAt: new Date(now),
+                    lastNotifiedAt: !isHeartbeatOnly ? new Date(now) : null,
+                    userAgent: String(req.headers['user-agent'] || '').slice(0, 200)
+                });
+                shouldNotify = !isHeartbeatOnly && !isLocked;
+            } catch (dupErr) {
+                visitorDoc = await VisitorLog.findOne({ visitorId });
+            }
         } else {
             const lastNotifiedMs = visitorDoc.lastNotifiedAt ? new Date(visitorDoc.lastNotifiedAt).getTime() : 0;
             const elapsedSinceNotify = now - lastNotifiedMs;
 
             // Only count as a new visit and send Telegram alert if 24 hours have passed
-            if (!isHeartbeatOnly && (!lastNotifiedMs || elapsedSinceNotify >= VISIT_COOLDOWN_MS)) {
+            if (!isHeartbeatOnly && !isLocked && (!lastNotifiedMs || elapsedSinceNotify >= VISIT_COOLDOWN_MS)) {
                 visitorDoc.visitCount = (visitorDoc.visitCount || 1) + 1;
                 visitorDoc.isRepeat = true;
                 visitorDoc.lastNotifiedAt = new Date(now);
@@ -66,7 +78,14 @@ const recordHeartbeat = async (req, res) => {
             await visitorDoc.save();
         }
 
-        if (shouldNotify) {
+        if (shouldNotify && visitorDoc) {
+            const istTime = new Date(now).toLocaleTimeString('en-IN', {
+                timeZone: 'Asia/Kolkata',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true
+            });
             const visitorBadge = isRepeatVisitor
                 ? `🔄 <b>Repeat Visitor</b> (Visit #${visitorDoc.visitCount})`
                 : `🆕 <b>New Visitor</b>`;
@@ -75,7 +94,7 @@ const recordHeartbeat = async (req, res) => {
                 `${visitorBadge}`,
                 `📍 <b>Page:</b> <code>${escapeHtml(pageUrl)}</code>`,
                 `👥 <b>Live Visitors Now:</b> ${liveCount}`,
-                `🕒 <b>Time:</b> ${new Date(now).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`
+                `🕒 <b>Time:</b> ${istTime} IST`
             ].join('\n');
             await sendTelegramAlert(msg);
         }

@@ -48,6 +48,10 @@ export const VisitorTracker: React.FC = () => {
     try {
       const lastPing = Number(localStorage.getItem('dcc_last_visit_ping') || '0');
       isWithin24h = lastPing > 0 && Date.now() - lastPing < TWENTY_FOUR_HOURS_MS;
+      if (!isWithin24h) {
+        // Mark immediately so parallel mounts or tabs don't fire a duplicate alert
+        localStorage.setItem('dcc_last_visit_ping', String(Date.now()));
+      }
     } catch {
       isWithin24h = false;
     }
@@ -64,13 +68,6 @@ export const VisitorTracker: React.FC = () => {
           },
           { timeout: 25000 }
         )
-        .then(() => {
-          if (!isWithin24h) {
-            try {
-              localStorage.setItem('dcc_last_visit_ping', String(Date.now()));
-            } catch {}
-          }
-        })
         .catch(() => {
           // Retry once after 8s in case Render free-tier was waking up from cold start
           if (!cancelled && !retryTimer) {
@@ -82,13 +79,6 @@ export const VisitorTracker: React.FC = () => {
                     visitorId,
                     pageUrl: location.pathname,
                     isHeartbeatOnly: isWithin24h,
-                  })
-                  .then(() => {
-                    if (!isWithin24h) {
-                      try {
-                        localStorage.setItem('dcc_last_visit_ping', String(Date.now()));
-                      } catch {}
-                    }
                   })
                   .catch(() => null);
               }
