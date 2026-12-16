@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const { sendTelegramAlert, escapeHtml, getAdminBaseUrl } = require('../utils/telegramService');
 
 // Multer storage for service images
 const serviceStorage = multer.diskStorage({
@@ -203,6 +204,17 @@ const createService = async (req, res) => {
     try {
         const serviceData = normalizeServicePayload(req.body, req.file);
         const service = await Service.create(serviceData);
+
+        const adminUrl = `${getAdminBaseUrl()}/admin/services`;
+        const alertText =
+            `🆕 <b>नई Service जोड़ी गई!</b>\n\n` +
+            `📌 <b>Service:</b> ${escapeHtml(service.title)}\n` +
+            `💰 <b>Fee:</b> ₹${escapeHtml(service.fee ?? 0)}\n` +
+            `📂 <b>Category:</b> ${escapeHtml(service.category || 'General')}\n` +
+            `⏱️ <b>Estimated Time:</b> ${escapeHtml(service.estimatedDays || '3-5 working days')}\n\n` +
+            `🔗 <a href="${adminUrl}">Admin Services देखें</a>`;
+        await sendTelegramAlert(alertText);
+
         res.status(201).json({ success: true, data: service });
     } catch (error) {
         res.status(400).json({ success: false, message: 'Invalid data', error: error.message });

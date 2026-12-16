@@ -34,6 +34,8 @@ const formatExternalImageUrl = (url: string): string => {
 const HeroCarouselManager: React.FC<Props> = ({ viewMode = 'grid' }) => {
     const [view, setView] = useState<'grid' | 'list'>(viewMode || 'grid');
     const [slides, setSlides] = useState<Slide[]>([]);
+    const [servicesList, setServicesList] = useState<Array<{ _id: string; title: string }>>([]);
+    const [otherServicesList, setOtherServicesList] = useState<Array<{ _id: string; title: string }>>([]);
     const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
     const [settingsSaving, setSettingsSaving] = useState(false);
     const [carouselSettings, setCarouselSettings] = useState({
@@ -70,7 +72,25 @@ const HeroCarouselManager: React.FC<Props> = ({ viewMode = 'grid' }) => {
     useEffect(() => {
         fetchSlides();
         fetchCarouselSettings();
+        fetchLinkTargets();
     }, []);
+
+    const fetchLinkTargets = async () => {
+        try {
+            const [svcRes, otherRes] = await Promise.allSettled([
+                api.get('/services'),
+                api.get('/other-services')
+            ]);
+            if (svcRes.status === 'fulfilled' && svcRes.value?.data?.success && Array.isArray(svcRes.value.data.data)) {
+                setServicesList(svcRes.value.data.data.map((s: any) => ({ _id: s._id, title: s.title || s.name || 'Service' })));
+            }
+            if (otherRes.status === 'fulfilled' && otherRes.value?.data?.success && Array.isArray(otherRes.value.data.data)) {
+                setOtherServicesList(otherRes.value.data.data.map((o: any) => ({ _id: o._id, title: o.title || 'Other Service' })));
+            }
+        } catch (err) {
+            console.error('Fetch link targets error:', err);
+        }
+    };
 
     const fetchCarouselSettings = async () => {
         try {
@@ -688,6 +708,103 @@ const HeroCarouselManager: React.FC<Props> = ({ viewMode = 'grid' }) => {
                                                 })}
                                             </select>
                                         </div>
+                                    </div>
+
+                                    {/* Hover Action Button & Redirect Link */}
+                                    <div className="rounded-2xl p-3.5 bg-white/85 border border-blue-200/80 shadow-2xs space-y-2.5">
+                                        <div className="flex items-center justify-between">
+                                            <label className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                                                <LinkIcon size={13} className="text-blue-600" />
+                                                Hover Action Button & Link
+                                            </label>
+                                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${formData.buttonLink ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-slate-50 text-slate-500 border-slate-200'}`}>
+                                                {formData.buttonLink ? 'Active on Hover' : 'Optional'}
+                                            </span>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                            <select
+                                                value={
+                                                    !formData.buttonLink
+                                                        ? ''
+                                                        : ['/services', '/other-services', '/track', '/review', '/about'].includes(formData.buttonLink) ||
+                                                          servicesList.some(s => `/apply/${s._id}` === formData.buttonLink) ||
+                                                          otherServicesList.some(o => `/other-services/order/${o._id}` === formData.buttonLink)
+                                                        ? formData.buttonLink
+                                                        : '__custom__'
+                                                }
+                                                onChange={e => {
+                                                    const val = e.target.value;
+                                                    if (val === '__custom__') {
+                                                        setFormData({
+                                                            ...formData,
+                                                            buttonLink: formData.buttonLink || 'https://',
+                                                            buttonText: formData.buttonText || 'Explore Now'
+                                                        });
+                                                    } else if (!val) {
+                                                        setFormData({ ...formData, buttonLink: '', buttonText: '' });
+                                                    } else {
+                                                        const defaultLabel =
+                                                            val === '/services' ? 'Explore Services' :
+                                                            val === '/other-services' ? 'View Other Services' :
+                                                            val.startsWith('/apply/') ? 'Apply Now' :
+                                                            val.startsWith('/other-services/order/') ? 'Order Now' :
+                                                            'Open Link';
+                                                        setFormData({
+                                                            ...formData,
+                                                            buttonLink: val,
+                                                            buttonText: formData.buttonText || defaultLabel
+                                                        });
+                                                    }
+                                                }}
+                                                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-blue-400 cursor-pointer"
+                                            >
+                                                <option value="">No Button (Disabled)</option>
+                                                <optgroup label="Quick Pages">
+                                                    <option value="/services">All Services Page</option>
+                                                    <option value="/other-services">All Other Services Page</option>
+                                                    <option value="/track">Track Application</option>
+                                                    <option value="/review">Customer Review Page</option>
+                                                    <option value="/about">About / Contact Us</option>
+                                                </optgroup>
+                                                {servicesList.length > 0 && (
+                                                    <optgroup label="Link to Specific Service">
+                                                        {servicesList.map(s => (
+                                                            <option key={s._id} value={`/apply/${s._id}`}>
+                                                                Service: {s.title}
+                                                            </option>
+                                                        ))}
+                                                    </optgroup>
+                                                )}
+                                                {otherServicesList.length > 0 && (
+                                                    <optgroup label="Link to Specific Other Service">
+                                                        {otherServicesList.map(o => (
+                                                            <option key={o._id} value={`/other-services/order/${o._id}`}>
+                                                                Other: {o.title}
+                                                            </option>
+                                                        ))}
+                                                    </optgroup>
+                                                )}
+                                                <option value="__custom__">Custom URL / Route...</option>
+                                            </select>
+
+                                            <input
+                                                value={formData.buttonText}
+                                                onChange={e => setFormData({ ...formData, buttonText: e.target.value })}
+                                                disabled={!formData.buttonLink}
+                                                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-blue-400 disabled:opacity-50"
+                                                placeholder="Button text (e.g. Apply Now)"
+                                            />
+                                        </div>
+
+                                        {formData.buttonLink && (
+                                            <input
+                                                value={formData.buttonLink}
+                                                onChange={e => setFormData({ ...formData, buttonLink: e.target.value })}
+                                                className="w-full px-3 py-2 bg-slate-50/80 border border-slate-200 rounded-xl text-[11px] font-mono text-slate-700 outline-none focus:border-blue-400"
+                                                placeholder="/services or /apply/... or https://..."
+                                            />
+                                        )}
                                     </div>
 
                                     {/* Status Card (Matching Screenshot 2) */}

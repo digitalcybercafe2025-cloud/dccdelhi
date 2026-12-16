@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { CAROUSEL_IMAGES } from '../constants';
 import { ChevronRight, ChevronLeft, ArrowRight, BellRing, Sparkles, ShieldCheck, Zap, AlertTriangle, Briefcase, Megaphone, CreditCard, Info, Clock, X, ExternalLink, Layers, Star, FileText } from 'lucide-react';
 import { getMediaUrl } from '../src/api/axios';
@@ -67,6 +68,7 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
   const [selectedNotice, setSelectedNotice] = useState<any | null>(null);
   const [isAnimating, setIsAnimating] = useState(false);
   const [expandedNoticeId, setExpandedNoticeId] = useState<string | null>(null);
+  const navigate = useNavigate();
   const [isHovered, setIsHovered] = useState(false);
   const [isTouched, setIsTouched] = useState(false);
   const [carouselHovered, setCarouselHovered] = useState(false);
@@ -471,7 +473,7 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
                       (e.currentTarget as HTMLImageElement).src = CAROUSEL_IMAGES[idx % CAROUSEL_IMAGES.length];
                     }}
                   />
-                  {(hasValidText(slide.title) || hasValidText(slide.subtitle) || hasValidText(slide.buttonText)) && (
+                  {(hasValidText(slide.title) || hasValidText(slide.subtitle)) && (
                     <div className="absolute inset-0 bg-gradient-to-t from-white via-white/60 via-white/10 to-transparent dark:from-slate-950 dark:via-slate-900/60 dark:to-transparent flex items-end p-5 md:p-9 lg:p-10 pointer-events-none">
                       <div className="text-slate-900 dark:text-white max-w-2xl animate-in slide-in-from-bottom-8 duration-1000 pointer-events-auto">
                         {hasValidText(slide.badge) && (
@@ -490,13 +492,26 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
                             {slide.subtitle}
                           </p>
                         )}
-                        {hasValidText(slide.buttonText) && (
-                          <a href={slide.buttonLink || '#'} className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 bg-brand text-white rounded-xl font-black text-xs hover:opacity-90 transition-all">
-                            {slide.buttonText} <ChevronRight size={14} />
-                          </a>
-                        )}
                       </div>
                     </div>
+                  )}
+                  {hasValidText(slide.buttonLink) && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const target = String(slide.buttonLink).trim();
+                        if (/^https?:\/\//i.test(target)) {
+                          window.open(target, '_blank', 'noopener,noreferrer');
+                        } else {
+                          navigate(target.startsWith('/') ? target : `/${target}`);
+                        }
+                      }}
+                      className="absolute bottom-5 right-4 md:bottom-7 md:right-7 z-20 inline-flex items-center gap-2 px-4 py-2 md:px-5 md:py-2.5 rounded-full bg-gradient-to-r from-blue-600/90 via-indigo-600/90 to-violet-600/90 hover:brightness-110 backdrop-blur-md text-white text-xs md:text-sm font-black tracking-wide border border-white/35 shadow-xl shadow-blue-950/30 opacity-95 sm:opacity-0 sm:translate-y-2 sm:scale-95 group-hover:opacity-100 group-hover:translate-y-0 group-hover:scale-100 transition-all duration-300 cursor-pointer active:scale-95"
+                    >
+                      <span>{hasValidText(slide.buttonText) ? slide.buttonText : 'Explore Now'}</span>
+                      <ArrowRight className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                    </button>
                   )}
                 </div>
               </div>

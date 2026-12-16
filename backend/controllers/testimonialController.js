@@ -2,6 +2,7 @@ const Testimonial = require('../models/Testimonial');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const { sendTelegramAlert, escapeHtml, getAdminBaseUrl } = require('../utils/telegramService');
 
 // Multer storage for testimonial images
 const storage = multer.diskStorage({
@@ -61,6 +62,18 @@ const createTestimonial = async (req, res) => {
             order: order !== undefined ? Number(order) : 0,
             image: imageUrl
         });
+
+        const stars = '⭐'.repeat(Math.max(1, Math.min(5, Number(testimonial.rating) || 5)));
+        const adminUrl = `${getAdminBaseUrl()}/admin/testimonials`;
+        const alertText =
+            `⭐ <b>नया Customer Review मिला है!</b>\n\n` +
+            `👤 <b>नाम:</b> ${escapeHtml(testimonial.name)}\n` +
+            `🏷️ <b>Role:</b> ${escapeHtml(testimonial.role || 'Customer')}\n` +
+            `🌟 <b>Rating:</b> ${stars} (${testimonial.rating}/5)\n` +
+            `💬 <b>रिव्यू:</b> ${escapeHtml(String(testimonial.message || '').slice(0, 350))}\n\n` +
+            `🔗 <a href="${adminUrl}">Admin Testimonials देखें</a>`;
+        await sendTelegramAlert(alertText);
+
         res.status(201).json({ success: true, data: testimonial });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });

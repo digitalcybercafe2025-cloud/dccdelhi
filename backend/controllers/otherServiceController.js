@@ -284,6 +284,16 @@ const createOtherService = async (req, res) => {
             orderFormConfig: orderFormConfig || {}
         });
 
+        const adminUrl = `${getAdminBaseUrl()}/admin/services`;
+        const alertText =
+            `✨ <b>नई Other Service जोड़ी गई!</b>\n\n` +
+            `📌 <b>Service:</b> ${escapeHtml(created.title)}\n` +
+            `🏷️ <b>Tag:</b> ${escapeHtml(created.categoryTag || 'Design')}\n` +
+            `💰 <b>Starting Price:</b> ₹${escapeHtml(created.startingPrice ?? 0)}\n` +
+            `⏱️ <b>Delivery Time:</b> ${escapeHtml(created.estimatedDays || '1-3 working days')}\n\n` +
+            `🔗 <a href="${adminUrl}">Admin Panel देखें</a>`;
+        await sendTelegramAlert(alertText);
+
         res.status(201).json({ success: true, data: created });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });

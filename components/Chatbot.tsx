@@ -128,6 +128,7 @@ export const Chatbot: React.FC<ChatbotProps> = ({ applications }) => {
 
   // Live synced website knowledge state
   const [liveServices, setLiveServices] = useState<any[]>(() => SERVICES);
+  const [liveOtherServices, setLiveOtherServices] = useState<any[]>([]);
   const [liveSettings, setLiveSettings] = useState<any>({
     siteName: 'Digital Cyber Cafe',
     contactNumber: '9911423881',
@@ -144,14 +145,18 @@ export const Chatbot: React.FC<ChatbotProps> = ({ applications }) => {
     lastSyncRef.current = now;
 
     try {
-      const [svcRes, setRes, noticeRes] = await Promise.allSettled([
+      const [svcRes, otherSvcRes, setRes, noticeRes] = await Promise.allSettled([
         api.get('/services'),
+        api.get('/other-services'),
         api.get('/settings'),
         api.get('/hero/notices/active')
       ]);
 
       if (svcRes.status === 'fulfilled' && svcRes.value?.data?.success && Array.isArray(svcRes.value.data.data)) {
         setLiveServices(svcRes.value.data.data);
+      }
+      if (otherSvcRes.status === 'fulfilled' && otherSvcRes.value?.data?.success && Array.isArray(otherSvcRes.value.data.data)) {
+        setLiveOtherServices(otherSvcRes.value.data.data.filter((item: any) => item.active !== false));
       }
       if (setRes.status === 'fulfilled' && setRes.value?.data?.data) {
         setLiveSettings((prev: any) => ({ ...prev, ...setRes.value.data.data }));
@@ -211,6 +216,20 @@ export const Chatbot: React.FC<ChatbotProps> = ({ applications }) => {
           (w === 'aadhar' && lower.includes('aadhaar')) ||
           (w === 'aadhaar' && lower.includes('aadhar'))
       );
+    });
+  };
+
+  const findMatchingOtherService = (text: string) => {
+    const lower = text.toLowerCase();
+    return liveOtherServices.find((s) => {
+      const title = String(s.title || '').toLowerCase();
+      const tag = String(s.categoryTag || '').toLowerCase();
+      if (!title) return false;
+      if (lower.includes(title)) return true;
+      const words = `${title} ${tag}`
+        .split(/\s+/)
+        .filter((w: string) => w.length >= 3 && !['card', 'service', 'services', 'design', 'online', 'order', 'printing', 'print'].includes(w));
+      return words.some((w: string) => lower.includes(w));
     });
   };
 
@@ -316,6 +335,27 @@ export const Chatbot: React.FC<ChatbotProps> = ({ applications }) => {
       return `✅ ${title}\n• Fee: ${fee}\n• Processing Time: ${time}${docs ? `\n${docs}` : ''}\n\nGo to Services → ${title} to apply online!`;
     }
 
+    // 3b. Specific Other Service Match or Other Services General Query
+    const matchedOther = findMatchingOtherService(text);
+    if (matchedOther) {
+      const title = matchedOther.title;
+      const price = matchedOther.startingPrice !== undefined ? `Starting ₹${matchedOther.startingPrice}` : 'Check portal';
+      const time = matchedOther.estimatedDays || '1-3 working days';
+      const desc = matchedOther.description ? `\n• Details: ${matchedOther.description}` : '';
+      return `✨ ${title} (Other Services${matchedOther.categoryTag ? ` • ${matchedOther.categoryTag}` : ''})\n• Price: ${price}\n• Delivery Time: ${time}${desc}\n\nScroll to the "Other Services" section or visit /other-services to order!`;
+    }
+
+    if (/other\s*service|printing|invitation|flex|banner|brochure|visiting\s*card|id\s*card|lamination|poster|resume|cv/i.test(lower)) {
+      if (liveOtherServices.length > 0) {
+        const list = liveOtherServices
+          .slice(0, 10)
+          .map((s) => `• ${s.title} — Starting ₹${s.startingPrice ?? 99}`)
+          .join('\n');
+        return `✨ Our Other Services (Printing, Design & Custom Orders):\n${list}${liveOtherServices.length > 10 ? `\n...and ${liveOtherServices.length - 10} more!` : ''}\n\nVisit the "Other Services" section (/other-services) to customize and place an order!`;
+      }
+      return `✨ We also offer Printing, Design & Custom Services in our "Other Services" section (/other-services)!`;
+    }
+
     // 4. General Required Documents
     if (/required doc|document|kagaz/i.test(lower)) {
       return `📂 Common Required Documents:\n• Aadhaar Card (with linked mobile for OTP)\n• Passport-size Photo\n• Address / DOB Proof (Electricity Bill, 10th Marksheet, Bank Passbook)\n\nType any service name (e.g. "PAN Card documents" or "Passport documents") for its exact checklist!`;
@@ -331,7 +371,10 @@ export const Chatbot: React.FC<ChatbotProps> = ({ applications }) => {
     if (/service|what do you do|available|list|kaam/i.test(lower)) {
       if (liveServices.length > 0) {
         const list = liveServices.slice(0, 10).map((s) => `• ${s.title || s.name} — ₹${s.fee ?? ''}`).join('\n');
-        return `Here are our live available services:\n${list}${liveServices.length > 10 ? `\n...and ${liveServices.length - 10} more on the Services page!` : ''}\n\nAsk me about any service for documents & timing!`;
+        const otherSummary = liveOtherServices.length > 0
+          ? `\n\n✨ Other Services (${liveOtherServices.length} available, e.g. ${liveOtherServices.slice(0, 3).map((o) => o.title).join(', ')}): Check "Other Services" section (/other-services)!`
+          : '';
+        return `Here are our live available services:\n${list}${liveServices.length > 10 ? `\n...and ${liveServices.length - 10} more on the Services page!` : ''}${otherSummary}\n\nAsk me about any service or other service for details & timing!`;
       }
     }
 
@@ -357,10 +400,10 @@ export const Chatbot: React.FC<ChatbotProps> = ({ applications }) => {
 
     // 11. Greeting
     if (/^(hi|hello|hey|namaste|hii|hy)\b/i.test(lower)) {
-      return `Hello! 👋 Welcome to ${liveSettings.siteName || 'Digital Cyber Cafe'}. Ask me about any service, fees, required documents, or paste your Tracking ID to check live status!`;
+      return `Hello! 👋 Welcome to ${liveSettings.siteName || 'Digital Cyber Cafe'}. Ask me about any Service, Other Services (Printing/Design), fees, required documents, or paste your Tracking ID to check live status!`;
     }
 
-    return `I can help you with:\n• Live service list, fees & required documents\n• Tracking your application (paste Tracking ID like AAD-2026-274520)\n• Cafe address & contact details\n\nChoose a Quick Action below or type your question!`;
+    return `I can help you with:\n• Live Services & Other Services list, fees & required documents\n• Tracking your application (paste Tracking ID like AAD-2026-274520)\n• Cafe address & contact details\n\nChoose a Quick Action below or type your question!`;
   };
 
   const processInput = async (textToProcess: string) => {
