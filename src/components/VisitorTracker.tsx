@@ -28,32 +28,87 @@ const getOrCreateSessionId = (): string => {
   }
 };
 
+const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
+
 export const VisitorTracker: React.FC = () => {
   const location = useLocation();
   const pathRef = useRef(location.pathname);
   pathRef.current = location.pathname;
 
-  // Send page-visit ping on public route mount / navigation
+  // Send page-visit ping on public route mount / navigation (only 1 non-heartbeat alert per 24h in same browser)
   useEffect(() => {
     if (location.pathname.startsWith('/admin')) return;
     const visitorId = getOrCreateVisitorId();
-    const sessionId = getOrCreateSessionId();
+    const sessionId = visitorId; // Same browser tabs share 1 live count
 
-    api
-      .post('/stats/heartbeat', {
-        sessionId,
-        visitorId,
-        pageUrl: location.pathname,
-        isHeartbeatOnly: false,
-      })
-      .catch(() => null);
+    let cancelled = false;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+    let isWithin24h = false;
+    try {
+      const lastPing = Number(localStorage.getItem('dcc_last_visit_ping') || '0');
+      isWithin24h = lastPing > 0 && Date.now() - lastPing < TWENTY_FOUR_HOURS_MS;
+    } catch {
+      isWithin24h = false;
+    }
+
+    const sendVisitPing = () => {
+      api
+        .post(
+          '/stats/heartbeat',
+          {
+            sessionId,
+            visitorId,
+            pageUrl: location.pathname,
+            isHeartbeatOnly: isWithin24h,
+          },
+          { timeout: 25000 }
+        )
+        .then(() => {
+          if (!isWithin24h) {
+            try {
+              localStorage.setItem('dcc_last_visit_ping', String(Date.now()));
+            } catch {}
+          }
+        })
+        .catch(() => {
+          // Retry once after 8s in case Render free-tier was waking up from cold start
+          if (!cancelled && !retryTimer) {
+            retryTimer = setTimeout(() => {
+              if (!cancelled) {
+                api
+                  .post('/stats/heartbeat', {
+                    sessionId,
+                    visitorId,
+                    pageUrl: location.pathname,
+                    isHeartbeatOnly: isWithin24h,
+                  })
+                  .then(() => {
+                    if (!isWithin24h) {
+                      try {
+                        localStorage.setItem('dcc_last_visit_ping', String(Date.now()));
+                      } catch {}
+                    }
+                  })
+                  .catch(() => null);
+              }
+            }, 8000);
+          }
+        });
+    };
+
+    sendVisitPing();
+    return () => {
+      cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
+    };
   }, [location.pathname]);
 
   // Send lightweight live heartbeat every 35 seconds
   useEffect(() => {
     if (location.pathname.startsWith('/admin')) return;
     const visitorId = getOrCreateVisitorId();
-    const sessionId = getOrCreateSessionId();
+    const sessionId = visitorId;
 
     const timer = setInterval(() => {
       if (pathRef.current.startsWith('/admin')) return;

@@ -83,7 +83,9 @@ const settingsSchema = new mongoose.Schema({
             { key: 'premium', name: 'Premium', subtitle: 'Advanced & Custom', icon: 'star', color: 'amber', badge: '' }
         ]
     },
-    adminInviteCodeHash: { type: String, select: false }
+    adminInviteCodeHash: { type: String, select: false },
+    telegramBotToken: { type: String, default: '', select: false },
+    telegramAdminChatId: { type: String, default: '', select: false }
 }, { timestamps: true });
 
 module.exports = mongoose.model('Settings', settingsSchema);

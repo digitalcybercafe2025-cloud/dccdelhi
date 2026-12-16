@@ -8,7 +8,7 @@ const { sendTelegramAlert, escapeHtml } = require('../utils/telegramService');
 // Active website visitors tracking (sessionId -> lastSeenMs)
 const activeVisitors = new Map();
 const VISITOR_TTL_MS = 90 * 1000; // 90 seconds active window
-const TELEGRAM_COOLDOWN_MS = 5 * 60 * 1000; // 5 minutes cooldown per visitor
+const VISIT_COOLDOWN_MS = 24 * 60 * 60 * 1000; // 24 hours deduplication window (no repeat count/alert within 24h)
 
 const pruneVisitors = () => {
     const cutoff = Date.now() - VISITOR_TTL_MS;
@@ -19,17 +19,17 @@ const pruneVisitors = () => {
     }
 };
 
-// @desc   Record visitor presence heartbeat & log New/Repeat visitor with 5-min Telegram cooldown
+// @desc   Record visitor presence heartbeat & log New/Repeat visitor with 24h deduplication
 // @route  POST /api/stats/heartbeat
 const recordHeartbeat = async (req, res) => {
     try {
-        const sessionId = String(req.body?.sessionId || req.body?.visitorId || req.ip || 'anon').slice(0, 64);
-        const visitorId = String(req.body?.visitorId || sessionId).slice(0, 64);
+        // Use visitorId (shared across tabs in the same browser) as the live presence key
+        const visitorId = String(req.body?.visitorId || req.body?.sessionId || req.ip || 'anon').slice(0, 64);
         const pageUrl = String(req.body?.pageUrl || '/').slice(0, 200);
         const isHeartbeatOnly = Boolean(req.body?.isHeartbeatOnly);
         const now = Date.now();
 
-        activeVisitors.set(sessionId, now);
+        activeVisitors.set(visitorId, now);
         pruneVisitors();
         const liveCount = activeVisitors.size;
 
@@ -50,22 +50,19 @@ const recordHeartbeat = async (req, res) => {
             });
             shouldNotify = !isHeartbeatOnly;
         } else {
-            const lastSeenMs = visitorDoc.lastSeenAt ? new Date(visitorDoc.lastSeenAt).getTime() : 0;
             const lastNotifiedMs = visitorDoc.lastNotifiedAt ? new Date(visitorDoc.lastNotifiedAt).getTime() : 0;
+            const elapsedSinceNotify = now - lastNotifiedMs;
 
-            // Count as a new repeat visit session if idle for > 5 minutes
-            if (now - lastSeenMs >= TELEGRAM_COOLDOWN_MS) {
+            // Only count as a new visit and send Telegram alert if 24 hours have passed
+            if (!isHeartbeatOnly && (!lastNotifiedMs || elapsedSinceNotify >= VISIT_COOLDOWN_MS)) {
                 visitorDoc.visitCount = (visitorDoc.visitCount || 1) + 1;
                 visitorDoc.isRepeat = true;
+                visitorDoc.lastNotifiedAt = new Date(now);
+                shouldNotify = true;
             }
             isRepeatVisitor = visitorDoc.isRepeat || (visitorDoc.visitCount || 1) > 1;
             visitorDoc.lastPage = pageUrl;
             visitorDoc.lastSeenAt = new Date(now);
-
-            if (!isHeartbeatOnly && (!lastNotifiedMs || now - lastNotifiedMs >= TELEGRAM_COOLDOWN_MS)) {
-                visitorDoc.lastNotifiedAt = new Date(now);
-                shouldNotify = true;
-            }
             await visitorDoc.save();
         }
 
@@ -80,8 +77,7 @@ const recordHeartbeat = async (req, res) => {
                 `👥 <b>Live Visitors Now:</b> ${liveCount}`,
                 `🕒 <b>Time:</b> ${new Date(now).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`
             ].join('\n');
-            // Fire-and-forget so heartbeat responds immediately
-            sendTelegramAlert(msg);
+            await sendTelegramAlert(msg);
         }
 
         res.json({

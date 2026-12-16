@@ -1,4 +1,5 @@
 const axios = require('axios');
+const Settings = require('../models/Settings');
 
 /**
  * Escapes HTML special characters for Telegram HTML parse_mode.
@@ -14,18 +15,28 @@ const escapeHtml = (value = '') =>
  * Returns the configured frontend base URL for admin deep-links.
  */
 const getAdminBaseUrl = () => {
-    const raw = process.env.FRONTEND_URL || 'http://localhost:3000';
+    const raw =
+        process.env.FRONTEND_URL ||
+        (process.env.NODE_ENV === 'production' ? 'https://dccdelhi-two.vercel.app' : 'http://localhost:3000');
     return raw.replace(/\/+$/, '');
 };
 
 /**
  * Sends an HTML-formatted message to the configured Telegram admin chat.
- * Fails gracefully if credentials are not configured or network errors occur.
+ * Checks environment variables first, then falls back to Settings in MongoDB.
  */
 const sendTelegramAlert = async (message) => {
     try {
-        const token = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
-        const chatId = (process.env.TELEGRAM_ADMIN_CHAT_ID || '').trim();
+        let token = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
+        let chatId = (process.env.TELEGRAM_ADMIN_CHAT_ID || '').trim();
+
+        if (!token || !chatId || token.includes('यहाँ_अपना') || chatId.includes('यहाँ_अपनी')) {
+            const settings = await Settings.findOne().select('+telegramBotToken +telegramAdminChatId').lean();
+            if (settings) {
+                token = (settings.telegramBotToken || '').trim();
+                chatId = (settings.telegramAdminChatId || '').trim();
+            }
+        }
 
         if (
             !token ||
@@ -33,6 +44,7 @@ const sendTelegramAlert = async (message) => {
             token.includes('यहाँ_अपना') ||
             chatId.includes('यहाँ_अपनी')
         ) {
+            console.warn('⚠️ Telegram skipped: TELEGRAM_BOT_TOKEN / TELEGRAM_ADMIN_CHAT_ID not set');
             return { sent: false, reason: 'Telegram credentials not configured' };
         }
 
