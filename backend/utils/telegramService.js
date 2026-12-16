@@ -1,5 +1,9 @@
+const https = require('https');
 const axios = require('axios');
 const Settings = require('../models/Settings');
+
+// Force IPv4 on cloud hosts like Render where IPv6 routing is unavailable (prevents ENETUNREACH)
+const ipv4Agent = new https.Agent({ family: 4, keepAlive: true });
 
 /**
  * Escapes HTML special characters for Telegram HTML parse_mode.
@@ -49,19 +53,34 @@ const sendTelegramAlert = async (message) => {
         }
 
         const url = `https://api.telegram.org/bot${token}/sendMessage`;
-        await axios.post(
-            url,
-            {
-                chat_id: chatId,
-                text: message,
-                parse_mode: 'HTML',
-                disable_web_page_preview: true
-            },
-            { timeout: 10000 }
-        );
+        const payload = {
+            chat_id: chatId,
+            text: message,
+            parse_mode: 'HTML',
+            disable_web_page_preview: true
+        };
 
-        console.log('📲 Telegram alert sent successfully');
-        return { sent: true };
+        const maxAttempts = 3;
+        let lastError = null;
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                await axios.post(url, payload, {
+                    timeout: 15000,
+                    httpsAgent: ipv4Agent
+                });
+                console.log('📲 Telegram alert sent successfully');
+                return { sent: true };
+            } catch (err) {
+                lastError = err;
+                const status = err?.response?.status;
+                const isClientError = status && status >= 400 && status < 500;
+                if (isClientError || attempt === maxAttempts) {
+                    throw err;
+                }
+                await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
+            }
+        }
+        throw lastError;
     } catch (error) {
         console.warn('⚠️ Telegram alert failed:', error?.response?.data?.description || error.message);
         return { sent: false, reason: error.message };
