@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { motion } from 'motion/react';
 import api from '../api/axios';
 import {
   Star,
@@ -12,6 +13,7 @@ import {
   Globe,
   Lock,
   ArrowLeft,
+  ArrowRight,
   AlertCircle
 } from 'lucide-react';
 
@@ -217,19 +219,48 @@ export const CustomerReview: React.FC = () => {
 
   if (submittedResult) {
     return (
-      <div className="min-h-[78vh] flex items-center justify-center px-4 py-10">
-        <div className="max-w-md w-full bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-white/10 p-7 sm:p-9 text-center shadow-2xl animate-in zoom-in-95 duration-300">
-          <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-4 shadow-sm">
-            <CheckCircle2 className="w-9 h-9" />
-          </div>
-          <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-            Thank You{customerName ? `, ${customerName}` : ''}!
-          </h2>
-          <p className="text-sm font-medium text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
-            {submittedResult.message}
-          </p>
+      <div className="min-h-[80vh] flex items-center justify-center px-4 py-10 bg-gradient-to-b from-blue-50/70 via-slate-50 to-white dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.94, y: 18 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: 'easeOut' }}
+          className="max-w-lg w-full bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-white/10 p-7 sm:p-9 text-center shadow-2xl relative overflow-hidden"
+        >
+          <div className="absolute -top-16 -right-16 w-40 h-40 rounded-full bg-blue-500/10 blur-2xl pointer-events-none" />
+          <div className="absolute -bottom-16 -left-16 w-40 h-40 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none" />
 
-          <div className="mt-5 p-3.5 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/10 flex items-center justify-center gap-1.5">
+          <motion.div
+            initial={{ scale: 0, rotate: -20 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.1 }}
+            className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-4 shadow-sm"
+          >
+            <CheckCircle2 className="w-9 h-9" />
+          </motion.div>
+
+          <motion.h2
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2, duration: 0.35 }}
+            className="text-2xl font-black text-slate-900 dark:text-white tracking-tight"
+          >
+            Thank You{customerName ? `, ${customerName}` : ''}!
+          </motion.h2>
+          <motion.p
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.28, duration: 0.35 }}
+            className="text-sm font-medium text-slate-600 dark:text-slate-300 mt-2 leading-relaxed"
+          >
+            {submittedResult.message}
+          </motion.p>
+
+          <motion.div
+            initial={{ opacity: 0, scale: 0.92 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.35, duration: 0.3 }}
+            className="mt-4 p-3 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/10 flex items-center justify-center gap-1.5"
+          >
             {[...Array(5)].map((_, idx) => (
               <Star
                 key={idx}
@@ -238,22 +269,63 @@ export const CustomerReview: React.FC = () => {
                 }`}
               />
             ))}
-          </div>
+          </motion.div>
 
           {submittedResult.status === 'published' && (
-            <p className="mt-3 text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-1.5">
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.42 }}
+              className="mt-3 text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-1.5"
+            >
               <Sparkles className="w-4 h-4" />
               <span>Aapka review website ke Testimonials section par live ho gaya hai!</span>
-            </p>
+            </motion.p>
           )}
 
-          <button
-            onClick={() => navigate('/')}
-            className="mt-7 w-full py-3.5 rounded-xl bg-gradient-to-r from-[#003380] to-[#1d64f2] text-white font-black text-xs uppercase tracking-widest shadow-lg shadow-blue-600/20 hover:opacity-95 transition-all cursor-pointer"
+          {/* Animated Website Visit Reveal Card */}
+          <motion.div
+            initial={{ opacity: 0, y: 18, clipPath: 'inset(0 0 100% 0 round 16px)' }}
+            animate={{ opacity: 1, y: 0, clipPath: 'inset(0 0 0% 0 round 16px)' }}
+            transition={{ delay: 0.48, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            className="mt-6 p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-blue-50 via-indigo-50/80 to-sky-50 dark:from-blue-950/40 dark:via-indigo-950/30 dark:to-slate-900 border border-blue-200/70 dark:border-blue-500/20 text-left relative overflow-hidden"
           >
-            Visit Digital Cyber Cafe
-          </button>
-        </div>
+            <div className="flex items-center gap-2 text-blue-700 dark:text-sky-300 font-black text-xs uppercase tracking-wider mb-1.5">
+              <Sparkles className="w-4 h-4 text-amber-500 animate-pulse shrink-0" />
+              <span>Hamari Website Zaroor Visit Karein!</span>
+            </div>
+            <p className="text-xs sm:text-[13px] font-semibold text-slate-700 dark:text-slate-200 leading-relaxed">
+              Ab aap hamari website par visit karke dekh sakte hain — hum <span className="text-[#003380] dark:text-sky-400 font-extrabold">bahut anek prakar ki digital services</span> dete hain!
+            </p>
+            <div className="flex flex-wrap gap-1.5 mt-3">
+              {['PAN & Aadhaar', 'Govt Job Forms', 'Certificates', 'Printing & Design'].map((tag, i) => (
+                <motion.span
+                  key={tag}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.72 + i * 0.08 }}
+                  className="px-2.5 py-1 rounded-full bg-white/90 dark:bg-white/10 border border-blue-200/60 dark:border-white/10 text-[10px] font-extrabold text-slate-700 dark:text-slate-200 shadow-2xs"
+                >
+                  {tag}
+                </motion.span>
+              ))}
+            </div>
+          </motion.div>
+
+          <motion.button
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.85, duration: 0.35 }}
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={() => navigate('/')}
+            className="mt-5 w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-[#003380] via-[#1d64f2] to-[#0ea5e9] text-white font-black text-xs uppercase tracking-widest shadow-lg shadow-blue-600/25 hover:brightness-105 transition-all cursor-pointer flex items-center justify-center gap-2"
+          >
+            <Globe className="w-4 h-4" />
+            <span>Visit Website Home Page</span>
+            <ArrowRight className="w-4 h-4" />
+          </motion.button>
+        </motion.div>
       </div>
     );
   }

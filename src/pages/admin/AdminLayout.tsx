@@ -95,19 +95,75 @@ const AdminLayout: React.FC = () => {
     }, [adminDarkMode]);
 
     const token = localStorage.getItem('mangolpuri_admin_token');
-    const adminRole = localStorage.getItem('mangolpuri_admin_role') || 'Admin';
-    const adminEmail = localStorage.getItem('mangolpuri_admin_email') || 'admin@dcc.in';
-    const adminMobile = localStorage.getItem('mangolpuri_admin_phone') || localStorage.getItem('mangolpuri_admin_mobile') || '9911423881';
+    const [adminRole, setAdminRole] = useState<string>(() => localStorage.getItem('mangolpuri_admin_role') || 'Admin');
+    const [adminEmail, setAdminEmail] = useState<string>(() => localStorage.getItem('mangolpuri_admin_email') || 'admin@dcc.in');
+    const [adminMobile, setAdminMobile] = useState<string>(() => localStorage.getItem('mangolpuri_admin_phone') || localStorage.getItem('mangolpuri_admin_mobile') || '9911423881');
     const [adminAvatar, setAdminAvatar] = useState<string | null>(() => localStorage.getItem('mangolpuri_admin_avatar'));
-    const adminName = adminEmail.split('@')[0].charAt(0).toUpperCase() + adminEmail.split('@')[0].slice(1);
+    const [avatarLoadError, setAvatarLoadError] = useState(false);
+    const [adminDisplayName, setAdminDisplayName] = useState<string>('');
+    const profileMenuRef = useRef<HTMLDivElement>(null);
+    const adminName = adminDisplayName || (adminEmail.split('@')[0].charAt(0).toUpperCase() + adminEmail.split('@')[0].slice(1));
 
     useEffect(() => {
         const handleStorage = () => {
             setAdminAvatar(localStorage.getItem('mangolpuri_admin_avatar'));
+            setAvatarLoadError(false);
         };
         window.addEventListener('storage', handleStorage);
         return () => window.removeEventListener('storage', handleStorage);
     }, []);
+
+    // Sync live admin profile (avatar, name, role, mobile) from server across all devices
+    useEffect(() => {
+        if (!token) return;
+        let isMounted = true;
+        const syncProfile = async () => {
+            try {
+                const res = await api.get('/admin/profile');
+                if (!isMounted || !res.data) return;
+                const d = res.data;
+                if (d.avatar !== undefined) {
+                    setAdminAvatar(d.avatar || null);
+                    setAvatarLoadError(false);
+                    if (d.avatar) localStorage.setItem('mangolpuri_admin_avatar', d.avatar);
+                    else localStorage.removeItem('mangolpuri_admin_avatar');
+                }
+                if (d.name) setAdminDisplayName(d.name);
+                if (d.email) {
+                    setAdminEmail(d.email);
+                    localStorage.setItem('mangolpuri_admin_email', d.email);
+                }
+                if (d.role) {
+                    setAdminRole(d.role);
+                    localStorage.setItem('mangolpuri_admin_role', d.role);
+                }
+                if (d.mobile) {
+                    setAdminMobile(d.mobile);
+                    localStorage.setItem('mangolpuri_admin_mobile', d.mobile);
+                }
+            } catch {
+                // Keep cached localStorage values silently if offline
+            }
+        };
+        syncProfile();
+        return () => { isMounted = false; };
+    }, [token]);
+
+    // Close profile dropdown cleanly when clicking/tapping outside (reliable on tablet & mobile)
+    useEffect(() => {
+        if (!profileDropdownOpen) return;
+        const handleOutside = (e: MouseEvent | TouchEvent) => {
+            if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
+                setProfileDropdownOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleOutside);
+        document.addEventListener('touchstart', handleOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleOutside);
+            document.removeEventListener('touchstart', handleOutside);
+        };
+    }, [profileDropdownOpen]);
 
     useEffect(() => {
         if (!token) navigate('/admin', { replace: true });
@@ -243,7 +299,7 @@ const AdminLayout: React.FC = () => {
             {/* Main */}
             <div className={`flex-1 flex flex-col overflow-hidden transition-all duration-300 ${sidebarCollapsed ? 'md:ml-[5.75rem]' : 'md:ml-[15rem]'}`}>
                 {/* ── TOP NAVBAR (matches screenshot) ── */}
-                <header className={`admin-header-bar bg-white/90 backdrop-blur-md border border-white/80 rounded-2xl mx-4 mt-3 mb-1 px-4 py-2 flex items-center justify-between flex-shrink-0 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)] transition-all`}>
+                <header className={`admin-header-bar relative z-30 bg-white/90 backdrop-blur-md border border-white/80 rounded-2xl mx-4 mt-3 mb-1 px-4 py-2 flex items-center justify-between flex-shrink-0 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)] transition-all`}>
                     {/* Left: Hamburger + Digital Cyber Cafe + Admin pill + Phone */}
                     <div className="flex items-center gap-3 min-w-0">
                         <button
@@ -324,21 +380,19 @@ const AdminLayout: React.FC = () => {
                         </button>
 
                         {/* Admin Avatar Dropdown */}
-                        <div className="relative">
+                        <div className="relative z-40" ref={profileMenuRef}>
                             <button
-                                onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-                                onBlur={() => setTimeout(() => setProfileDropdownOpen(false), 200)}
-                                className="relative flex items-center p-0.5 rounded-full transition-all focus:outline-none"
+                                type="button"
+                                onClick={() => setProfileDropdownOpen(prev => !prev)}
+                                className="relative flex items-center p-0.5 rounded-full transition-all focus:outline-none cursor-pointer"
                             >
                                 <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-xs font-black overflow-hidden shadow-sm ring-2 ring-white">
-                                    {adminAvatar ? (
+                                    {adminAvatar && !avatarLoadError ? (
                                         <img
                                             src={getMediaUrl(adminAvatar)}
                                             alt="Avatar"
                                             className="w-full h-full object-cover"
-                                            onError={(e) => {
-                                                (e.currentTarget as HTMLElement).style.display = 'none';
-                                            }}
+                                            onError={() => setAvatarLoadError(true)}
                                         />
                                     ) : (
                                         'DC'
@@ -348,22 +402,22 @@ const AdminLayout: React.FC = () => {
                             </button>
 
                             {profileDropdownOpen && (
-                                <div className="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.1)] border border-slate-100 overflow-hidden z-50 py-1 origin-top-right animate-in fade-in zoom-in-95 duration-200">
-                                    <div className="px-4 py-3 border-b border-slate-50 bg-slate-50/50">
-                                        <p className="text-sm font-black text-slate-800 capitalize truncate">{adminName}</p>
+                                <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-900 rounded-xl shadow-[0_16px_48px_-10px_rgba(15,23,42,0.28)] border border-slate-100 dark:border-slate-700 overflow-hidden z-[60] py-1 origin-top-right animate-in fade-in zoom-in-95 duration-200">
+                                    <div className="px-4 py-3 border-b border-slate-50 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40">
+                                        <p className="text-sm font-black text-slate-800 dark:text-white capitalize truncate">{adminName}</p>
                                         <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-0.5 truncate">{adminRole}</p>
                                     </div>
-                                    <button onClick={() => navigate('/admin/settings')} className="w-full text-left px-4 py-2.5 text-[11px] font-bold text-slate-600 hover:bg-slate-50 hover:text-blue-600 transition-colors flex items-center gap-2.5">
+                                    <button type="button" onClick={() => { setProfileDropdownOpen(false); navigate('/admin/settings'); }} className="w-full text-left px-4 py-2.5 text-[11px] font-bold text-slate-600 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-blue-600 transition-colors flex items-center gap-2.5 cursor-pointer">
                                         <User size={14} className="opacity-70" /> View Profile
                                     </button>
-                                    <button onClick={() => navigate('/admin/settings')} className="w-full text-left px-4 py-2.5 text-[11px] font-bold text-slate-600 hover:bg-slate-50 hover:text-blue-600 transition-colors flex items-center gap-2.5">
+                                    <button type="button" onClick={() => { setProfileDropdownOpen(false); navigate('/admin/settings'); }} className="w-full text-left px-4 py-2.5 text-[11px] font-bold text-slate-600 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-blue-600 transition-colors flex items-center gap-2.5 cursor-pointer">
                                         <Settings size={14} className="opacity-70" /> Update Profile
                                     </button>
-                                    <button onClick={() => navigate('/admin/settings')} className="w-full text-left px-4 py-2.5 text-[11px] font-bold text-slate-600 hover:bg-slate-50 hover:text-blue-600 transition-colors flex items-center gap-2.5">
+                                    <button type="button" onClick={() => { setProfileDropdownOpen(false); navigate('/admin/settings'); }} className="w-full text-left px-4 py-2.5 text-[11px] font-bold text-slate-600 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-blue-600 transition-colors flex items-center gap-2.5 cursor-pointer">
                                         <LayoutGrid size={14} className="opacity-70" /> Change Password
                                     </button>
-                                    <div className="border-t border-slate-50 my-1" />
-                                    <button onClick={handleLogout} className="w-full text-left px-4 py-2.5 text-[11px] font-bold text-red-500 hover:bg-red-50 transition-colors flex items-center gap-2.5">
+                                    <div className="border-t border-slate-50 dark:border-slate-800 my-1" />
+                                    <button type="button" onClick={() => { setProfileDropdownOpen(false); handleLogout(); }} className="w-full text-left px-4 py-2.5 text-[11px] font-bold text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors flex items-center gap-2.5 cursor-pointer">
                                         <LogOut size={14} className="opacity-70" /> Logout
                                     </button>
                                 </div>

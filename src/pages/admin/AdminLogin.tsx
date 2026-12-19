@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
     Eye, EyeOff, Lock, Smartphone, User, Mail, KeyRound,
@@ -9,9 +9,11 @@ import api from '../../api/axios';
 type AuthMode = 'login' | 'signup' | 'forgot';
 
 const inputBaseCls =
-    'w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 font-semibold text-sm outline-none focus:bg-white focus:border-[#003380] focus:ring-4 focus:ring-blue-500/10 transition-all [&:-webkit-autofill]:shadow-[0_0_0_100px_#f8fafc_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:#0f172a]';
+    'w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 font-semibold text-sm outline-none focus:bg-white focus:border-[#1565d8] focus:ring-4 focus:ring-blue-500/10 transition-all [&:-webkit-autofill]:shadow-[0_0_0_100px_#f8fafc_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:#0f172a]';
 
 const labelCls = 'text-[11px] font-bold text-slate-600 uppercase tracking-wider block mb-1.5';
+
+const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 const AdminLogin: React.FC = () => {
     const navigate = useNavigate();
@@ -47,7 +49,18 @@ const AdminLogin: React.FC = () => {
     const [confirmPassword, setConfirmPassword] = useState('');
     const [showNewPwd, setShowNewPwd] = useState(false);
 
-    const switchMode = (nextMode: AuthMode) => {
+    // Liquid wave transition state (matches animated split-card sweep)
+    const [wavePath, setWavePath] = useState<string | null>(null);
+    const animFrameRef = useRef<number | null>(null);
+    const isAnimatingRef = useRef(false);
+
+    useEffect(() => {
+        return () => {
+            if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+        };
+    }, []);
+
+    const applyModeState = (nextMode: AuthMode) => {
         setMode(nextMode);
         setError('');
         setSuccessMsg('');
@@ -57,6 +70,88 @@ const AdminLogin: React.FC = () => {
             setNewPassword('');
             setConfirmPassword('');
             setResetToken('');
+        }
+    };
+
+    const runWaveTransition = (fromSide: 'left' | 'right', toSide: 'left' | 'right', nextMode: AuthMode) => {
+        if (isAnimatingRef.current) return;
+        isAnimatingRef.current = true;
+        const duration = 680;
+        const start = performance.now();
+        let swapped = false;
+
+        const buildWaveEdge = (baseX: number, amplitude: number, phase: number, dir: 1 | -1) => {
+            const steps = 18;
+            const pts: string[] = [];
+            for (let i = 0; i <= steps; i++) {
+                const y = (i / steps) * 100;
+                const offset = Math.sin((i / steps) * Math.PI * 1.35 + phase) * amplitude * dir;
+                const x = Math.max(-15, Math.min(115, baseX + offset));
+                pts.push(`${x.toFixed(2)},${y.toFixed(2)}`);
+            }
+            return pts;
+        };
+
+        const step = (now: number) => {
+            const raw = Math.min(1, (now - start) / duration);
+            const p = easeInOutCubic(raw);
+
+            if (raw >= 0.5 && !swapped) {
+                swapped = true;
+                applyModeState(nextMode);
+            }
+
+            if (fromSide === 'left' && toSide === 'right') {
+                // Blue panel starts on left (0..50), sweeps right edge to 112, then left edge from -10 to 50
+                const amplitude = Math.sin(raw * Math.PI) * 14;
+                if (raw < 0.5) {
+                    const t = easeInOutCubic(raw * 2);
+                    const rightX = 50 + t * 64;
+                    const edge = buildWaveEdge(rightX, amplitude, raw * 4, 1);
+                    setWavePath(`M 0,0 L ${edge.join(' L ')} L 0,100 Z`);
+                } else {
+                    const t = easeInOutCubic((raw - 0.5) * 2);
+                    const leftX = -12 + t * 62;
+                    const edge = buildWaveEdge(leftX, amplitude, raw * 4, -1);
+                    setWavePath(`M 100,0 L 100,100 L ${edge.reverse().join(' L ')} Z`);
+                }
+            } else {
+                // Blue panel starts on right (50..100), sweeps left edge to -14, then right edge from 112 to 50
+                const amplitude = Math.sin(raw * Math.PI) * 14;
+                if (raw < 0.5) {
+                    const t = easeInOutCubic(raw * 2);
+                    const leftX = 50 - t * 64;
+                    const edge = buildWaveEdge(leftX, amplitude, raw * 4, -1);
+                    setWavePath(`M 100,0 L 100,100 L ${edge.reverse().join(' L ')} Z`);
+                } else {
+                    const t = easeInOutCubic((raw - 0.5) * 2);
+                    const rightX = 112 - t * 62;
+                    const edge = buildWaveEdge(rightX, amplitude, raw * 4, 1);
+                    setWavePath(`M 0,0 L ${edge.join(' L ')} L 0,100 Z`);
+                }
+            }
+
+            if (raw < 1) {
+                animFrameRef.current = requestAnimationFrame(step);
+            } else {
+                setWavePath(null);
+                isAnimatingRef.current = false;
+            }
+        };
+
+        animFrameRef.current = requestAnimationFrame(step);
+    };
+
+    const switchMode = (nextMode: AuthMode) => {
+        if (nextMode === mode) return;
+        const currentIsRightBlue = mode === 'signup';
+        const nextIsRightBlue = nextMode === 'signup';
+        const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
+
+        if (isDesktop && currentIsRightBlue !== nextIsRightBlue) {
+            runWaveTransition(currentIsRightBlue ? 'right' : 'left', nextIsRightBlue ? 'right' : 'left', nextMode);
+        } else {
+            applyModeState(nextMode);
         }
     };
 
@@ -210,69 +305,126 @@ const AdminLogin: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-100 via-blue-50/40 to-slate-200 flex flex-col items-center justify-center p-4 sm:p-6">
-            <div className="w-full max-w-4xl bg-white rounded-3xl shadow-[0_24px_60px_-15px_rgba(15,23,42,0.16)] border border-slate-200/80 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        <div className="min-h-screen bg-gradient-to-br from-[#eef3fb] via-[#e2ebf8] to-[#d6e3f5] flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden">
+            <style>{`
+                @keyframes dccSphereFloat {
+                    0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+                    50% { transform: translate3d(8px, -14px, 0) scale(1.03); }
+                }
+                @keyframes dccSphereFloatReverse {
+                    0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+                    50% { transform: translate3d(-10px, 12px, 0) scale(0.97); }
+                }
+                .dcc-sphere-main {
+                    background: radial-gradient(circle at 30% 28%, #6cb2ff 0%, #2478f0 42%, #093d9e 85%, #042569 100%);
+                    box-shadow: 0 24px 48px -12px rgba(4, 30, 88, 0.55), inset -12px -16px 28px rgba(3, 22, 68, 0.45);
+                    animation: dccSphereFloat 7s ease-in-out infinite;
+                }
+                .dcc-sphere-small {
+                    background: radial-gradient(circle at 32% 28%, #7ec0ff 0%, #2c82f6 45%, #0a46b0 90%);
+                    box-shadow: 0 16px 32px -8px rgba(4, 30, 88, 0.45), inset -6px -8px 16px rgba(3, 22, 68, 0.4);
+                    animation: dccSphereFloatReverse 5.5s ease-in-out infinite;
+                }
+            `}</style>
 
-                {/* ── LEFT BRAND & SECURITY PANEL (Desktop) ── */}
-                <div className="hidden lg:flex lg:col-span-5 bg-gradient-to-br from-[#002154] via-[#003380] to-[#0b1933] text-white p-9 flex-col justify-between relative overflow-hidden">
-                    {/* Subtle geometric background accents */}
-                    <div className="absolute -top-24 -right-24 w-64 h-64 bg-blue-400/10 rounded-full blur-2xl pointer-events-none" />
-                    <div className="absolute -bottom-24 -left-24 w-64 h-64 bg-emerald-400/10 rounded-full blur-2xl pointer-events-none" />
+            {/* Decorative outer ambient spheres matching video */}
+            <div className="hidden xl:block absolute -top-16 -left-16 w-56 h-56 rounded-full dcc-sphere-small opacity-25 blur-[1px] pointer-events-none" />
+            <div className="hidden xl:block absolute -bottom-20 -right-16 w-72 h-72 rounded-full dcc-sphere-main opacity-20 blur-[1px] pointer-events-none" />
+
+            <div className="w-full max-w-5xl bg-white rounded-[2rem] shadow-[0_28px_70px_-15px_rgba(11,77,184,0.22)] border border-white/80 overflow-hidden grid grid-cols-1 lg:grid-cols-12 relative min-h-[590px]">
+
+                {/* ── LIQUID WAVE CURTAIN OVERLAY (Desktop Switch Animation) ── */}
+                {wavePath && (
+                    <svg
+                        viewBox="0 0 100 100"
+                        preserveAspectRatio="none"
+                        className="hidden lg:block absolute inset-0 w-full h-full z-40 pointer-events-none"
+                    >
+                        <defs>
+                            <linearGradient id="dccWaveGrad" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stopColor="#1d6ef2" />
+                                <stop offset="55%" stopColor="#1255cb" />
+                                <stop offset="100%" stopColor="#093b9c" />
+                            </linearGradient>
+                        </defs>
+                        <path d={wavePath} fill="url(#dccWaveGrad)" />
+                    </svg>
+                )}
+
+                {/* ── ANIMATED ROYAL BLUE 3D SPHERE PANEL (Desktop: Left for Login/Forgot, Right for Signup) ── */}
+                <div
+                    className={`hidden lg:flex lg:col-span-6 bg-gradient-to-br from-[#1d6ef2] via-[#1255cb] to-[#083896] text-white p-10 flex-col justify-between relative overflow-hidden ${
+                        mode === 'signup' ? 'lg:order-2' : 'lg:order-1'
+                    }`}
+                >
+                    {/* 3D Floating Glossy Blue Spheres (matching video) */}
+                    <div className="absolute -bottom-14 left-12 w-56 h-56 rounded-full dcc-sphere-main pointer-events-none" />
+                    <div className="absolute bottom-24 right-8 w-20 h-20 rounded-full dcc-sphere-small pointer-events-none opacity-90" />
+                    <div className="absolute -top-12 -right-12 w-40 h-40 rounded-full dcc-sphere-small pointer-events-none opacity-40" />
 
                     <div className="relative z-10">
-                        <div className="flex items-center gap-3 mb-8">
-                            <div className="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center shadow-lg">
+                        <div className="flex items-center gap-3 mb-10">
+                            <div className="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center shadow-lg">
                                 <span className="font-black text-lg tracking-tight text-white">D</span>
                             </div>
                             <div>
                                 <h2 className="font-black text-base tracking-tight leading-none">Digital Cyber Cafe</h2>
-                                <p className="text-[10px] font-bold text-blue-200 uppercase tracking-[0.18em] mt-1">
+                                <p className="text-[10px] font-bold text-blue-100/80 uppercase tracking-[0.18em] mt-1">
                                     Admin Command Portal
                                 </p>
                             </div>
                         </div>
 
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[10px] font-bold uppercase tracking-wider text-emerald-300 mb-4">
-                            <ShieldCheck className="w-3.5 h-3.5" />
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[10px] font-bold uppercase tracking-wider text-blue-50 mb-4 backdrop-blur-sm">
+                            <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
                             Strict Security Active
                         </div>
 
-                        <h1 className="text-2xl font-black tracking-tight leading-snug mb-3">
-                            {mode === 'login' && 'Welcome back to your Seva Desk.'}
-                            {mode === 'signup' && 'Create an Authorized Staff Account.'}
-                            {mode === 'forgot' && 'Secure Account Password Recovery.'}
+                        <h1 className="text-3xl font-black tracking-tight leading-tight mb-3 uppercase">
+                            {mode === 'login' && 'WELCOME BACK'}
+                            {mode === 'signup' && 'HELLO, FRIEND!'}
+                            {mode === 'forgot' && 'RESET ACCESS'}
                         </h1>
-                        <p className="text-xs text-blue-100/80 leading-relaxed font-medium">
+                        <p className="text-xs text-blue-100/90 leading-relaxed font-medium max-w-sm">
                             {mode === 'login' && 'Sign in using your registered mobile number or Admin ID to manage applications, documents, services, and payments.'}
                             {mode === 'signup' && 'Register with your mobile number and Cafe Security Code. Set a 6-digit Recovery PIN for future password resets.'}
                             {mode === 'forgot' && 'Verify your registered mobile number along with your 6-digit Secret Recovery PIN to safely set a new password.'}
                         </p>
+
+                        {mode !== 'forgot' && (
+                            <button
+                                type="button"
+                                onClick={() => switchMode(mode === 'login' ? 'signup' : 'login')}
+                                className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 text-white text-xs font-extrabold tracking-wide backdrop-blur-md transition-all cursor-pointer shadow-lg"
+                            >
+                                <span>{mode === 'login' ? 'Create Account' : 'Sign In Instead'}</span>
+                                <ArrowRight className="w-3.5 h-3.5" />
+                            </button>
+                        )}
                     </div>
 
-                    <div className="relative z-10 space-y-3 pt-8 border-t border-white/10">
-                        <div className="flex items-center gap-3 text-xs text-blue-100/90">
-                            <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
-                                <Lock className="w-3.5 h-3.5 text-emerald-300" />
-                            </div>
+                    <div className="relative z-10 space-y-2.5 pt-6 border-t border-white/15 backdrop-blur-[2px]">
+                        <div className="flex items-center gap-2.5 text-xs text-blue-50/95 font-medium">
+                            <Lock className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
                             <span>Encrypted JWT & Bcrypt credential protection</span>
                         </div>
-                        <div className="flex items-center gap-3 text-xs text-blue-100/90">
-                            <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
-                                <KeyRound className="w-3.5 h-3.5 text-amber-300" />
-                            </div>
+                        <div className="flex items-center gap-2.5 text-xs text-blue-50/95 font-medium">
+                            <KeyRound className="w-3.5 h-3.5 text-amber-300 shrink-0" />
                             <span>Brute-force lockout after 5 wrong attempts</span>
                         </div>
-                        <div className="flex items-center gap-3 text-xs text-blue-100/90">
-                            <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
-                                <Sparkles className="w-3.5 h-3.5 text-blue-300" />
-                            </div>
+                        <div className="flex items-center gap-2.5 text-xs text-blue-50/95 font-medium">
+                            <Sparkles className="w-3.5 h-3.5 text-sky-200 shrink-0" />
                             <span>Mangolpuri, Delhi • Official Seva Gateway</span>
                         </div>
                     </div>
                 </div>
 
-                {/* ── RIGHT FORM PANEL ── */}
-                <div className="lg:col-span-7 p-6 sm:p-9 flex flex-col justify-between bg-white">
+                {/* ── FORM PANEL (Desktop: Right for Login/Forgot, Left for Signup) ── */}
+                <div
+                    className={`lg:col-span-6 p-6 sm:p-10 flex flex-col justify-between bg-white relative ${
+                        mode === 'signup' ? 'lg:order-1' : 'lg:order-2'
+                    }`}
+                >
                     <div>
                         {/* Mobile Compact Brand Header */}
                         <div className="flex items-center justify-between mb-6 lg:hidden">
@@ -408,7 +560,7 @@ const AdminLogin: React.FC = () => {
                                 <button
                                     type="submit"
                                     disabled={loading}
-                                    className="w-full py-3.5 rounded-xl bg-[#003380] hover:bg-[#00255c] text-white font-extrabold text-xs uppercase tracking-widest shadow-lg shadow-blue-900/15 transition-all active:scale-[0.99] disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer mt-2"
+                                    className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#1d6ef2] to-[#0f52c7] hover:brightness-105 text-white font-extrabold text-xs uppercase tracking-widest shadow-lg shadow-blue-600/25 transition-all active:scale-[0.99] disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer mt-2"
                                 >
                                     {loading ? (
                                         <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg>
@@ -538,7 +690,7 @@ const AdminLogin: React.FC = () => {
                                 <button
                                     type="submit"
                                     disabled={loading}
-                                    className="w-full py-3.5 rounded-xl bg-[#003380] hover:bg-[#00255c] text-white font-extrabold text-xs uppercase tracking-widest shadow-lg shadow-blue-900/15 transition-all active:scale-[0.99] disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer mt-1"
+                                    className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#1d6ef2] to-[#0f52c7] hover:brightness-105 text-white font-extrabold text-xs uppercase tracking-widest shadow-lg shadow-blue-600/25 transition-all active:scale-[0.99] disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer mt-1"
                                 >
                                     {loading ? (
                                         <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg>

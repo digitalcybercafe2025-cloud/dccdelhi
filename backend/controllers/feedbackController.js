@@ -6,6 +6,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
+const { sendTelegramAlert, escapeHtml, getAdminBaseUrl } = require('../utils/telegramService');
 
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 
@@ -174,6 +175,18 @@ const submitFeedback = async (req, res) => {
         if (link) {
             await FeedbackLink.findByIdAndUpdate(link._id, { $inc: { submissionsCount: 1 } });
         }
+
+        const stars = '⭐'.repeat(Math.max(1, Math.min(5, Number(rawRating) || 5)));
+        const adminUrl = `${getAdminBaseUrl()}/admin/testimonials`;
+        const reviewPreview = remark || answers.map(a => a.answer).filter(Boolean).join(' • ') || 'No remark';
+        const alertText =
+            `⭐ <b>नया Customer Review सबमिट हुआ!</b>\n\n` +
+            `👤 <b>नाम:</b> ${escapeHtml(customerName)}\n` +
+            `🌟 <b>Rating:</b> ${stars} (${rawRating}/5)\n` +
+            `📌 <b>Status:</b> ${escapeHtml(status.toUpperCase())}\n` +
+            `💬 <b>रिव्यू:</b> ${escapeHtml(String(reviewPreview).slice(0, 350))}\n\n` +
+            `🔗 <a href="${adminUrl}">Admin Testimonials में देखें</a>`;
+        await sendTelegramAlert(alertText);
 
         res.status(201).json({
             success: true,
