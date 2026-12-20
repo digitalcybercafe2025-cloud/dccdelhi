@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { ChevronLeft, ChevronRight, Star, CheckCircle2, Users, ShieldCheck } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Star, BadgeCheck, Users, ShieldCheck } from 'lucide-react';
 import { Testimonial } from '../types';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Autoplay, Navigation, Pagination } from 'swiper/modules';
@@ -33,34 +33,34 @@ interface TestimonialSectionProps {
 
 const CARD_ACCENTS = [
   {
-    wave: 'from-blue-500/15 via-sky-400/10 to-transparent dark:from-blue-500/20 dark:via-sky-500/10',
+    wave: 'from-blue-500/20 via-sky-400/11 to-transparent dark:from-blue-500/24 dark:via-sky-500/14',
     quote: 'text-blue-400 dark:text-sky-400',
-    border: 'border-blue-100/80 dark:border-blue-500/15'
+    border: 'border-blue-200/75 dark:border-blue-500/20'
   },
   {
-    wave: 'from-purple-500/15 via-fuchsia-400/10 to-transparent dark:from-purple-500/20 dark:via-fuchsia-500/10',
+    wave: 'from-purple-500/20 via-fuchsia-400/11 to-transparent dark:from-purple-500/24 dark:via-fuchsia-500/14',
     quote: 'text-purple-400 dark:text-purple-400',
-    border: 'border-purple-100/80 dark:border-purple-500/15'
+    border: 'border-purple-200/75 dark:border-purple-500/20'
   },
   {
-    wave: 'from-amber-500/15 via-orange-400/10 to-transparent dark:from-amber-500/20 dark:via-orange-500/10',
+    wave: 'from-amber-500/20 via-orange-400/11 to-transparent dark:from-amber-500/24 dark:via-orange-500/14',
     quote: 'text-amber-400 dark:text-amber-400',
-    border: 'border-amber-100/80 dark:border-amber-500/15'
+    border: 'border-amber-200/75 dark:border-amber-500/20'
   },
   {
-    wave: 'from-emerald-500/15 via-teal-400/10 to-transparent dark:from-emerald-500/20 dark:via-teal-500/10',
+    wave: 'from-emerald-500/20 via-teal-400/11 to-transparent dark:from-emerald-500/24 dark:via-teal-500/14',
     quote: 'text-emerald-400 dark:text-emerald-400',
-    border: 'border-emerald-100/80 dark:border-emerald-500/15'
+    border: 'border-emerald-200/75 dark:border-emerald-500/20'
   },
   {
-    wave: 'from-rose-500/15 via-pink-400/10 to-transparent dark:from-rose-500/20 dark:via-pink-500/10',
+    wave: 'from-rose-500/20 via-pink-400/11 to-transparent dark:from-rose-500/24 dark:via-pink-500/14',
     quote: 'text-rose-400 dark:text-rose-400',
-    border: 'border-rose-100/80 dark:border-rose-500/15'
+    border: 'border-rose-200/75 dark:border-rose-500/20'
   },
   {
-    wave: 'from-cyan-500/15 via-sky-400/10 to-transparent dark:from-cyan-500/20 dark:via-sky-500/10',
+    wave: 'from-cyan-500/20 via-sky-400/11 to-transparent dark:from-cyan-500/24 dark:via-sky-500/14',
     quote: 'text-cyan-400 dark:text-cyan-400',
-    border: 'border-cyan-100/80 dark:border-cyan-500/15'
+    border: 'border-cyan-200/75 dark:border-cyan-500/20'
   }
 ];
 
@@ -270,9 +270,9 @@ export const TestimonialSection: React.FC<TestimonialSectionProps> = ({
         style={animStyle}
         className={`relative overflow-hidden rounded-xl sm:rounded-2xl bg-white dark:bg-slate-900/95 border ${accent.border} p-3 sm:p-3.5 md:p-4 shadow-[0_4px_18px_rgba(15,23,42,0.04)] hover:shadow-[0_10px_28px_rgba(29,100,242,0.09)] transition-shadow duration-300 flex flex-col justify-between min-h-[135px] sm:min-h-[155px] md:min-h-[168px] ${animClass}`}
       >
-        {/* Pastel Corner Wave Accent */}
+        {/* Pastel Corner Wave Accent (slightly richer opacity) */}
         <div
-          className={`pointer-events-none absolute -bottom-6 -right-6 w-32 h-24 rounded-tl-[60px] bg-gradient-to-tl ${accent.wave} blur-[1px]`}
+          className={`pointer-events-none absolute -bottom-8 -right-8 w-44 h-36 rounded-tl-[80px] bg-gradient-to-tl ${accent.wave} blur-[2px]`}
         />
 
         {/* Header: Photo + Name + Verified Badge + Role + Stars */}
@@ -281,32 +281,42 @@ export const TestimonialSection: React.FC<TestimonialSectionProps> = ({
             <div
               onContextMenu={(e) => e.preventDefault()}
               style={{ WebkitTouchCallout: 'none', WebkitUserSelect: 'none', userSelect: 'none' }}
-              className="relative w-10 h-10 sm:w-11 sm:h-11 md:w-12 md:h-12 rounded-full ring-2 ring-white dark:ring-slate-800 shadow-sm shrink-0 overflow-hidden select-none"
+              className="relative w-11 h-11 sm:w-12 sm:h-12 md:w-[50px] md:h-[50px] rounded-full overflow-hidden shadow-sm shrink-0 select-none"
             >
-              <img
-                src={
-                  photoSrc
-                    ? getMediaUrl(photoSrc)
-                    : `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                        t.name || 'Customer'
-                      )}&background=e0e7ff&color=1d4ed8`
-                }
-                alt={t.name}
-                loading="lazy"
-                draggable={false}
-                onContextMenu={(e) => e.preventDefault()}
-                onError={(e) => {
-                  e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                    t.name || 'Customer'
-                  )}&background=e0e7ff&color=1d4ed8`;
-                }}
-                className="w-full h-full object-cover pointer-events-none select-none"
-              />
+              {/* Thin moving 4-color ring (Red, Yellow, Green, Blue) matching Navbar style */}
               <div
                 aria-hidden="true"
-                onContextMenu={(e) => e.preventDefault()}
-                className="absolute inset-0 z-10"
+                className="absolute inset-0 rounded-full animate-[spin_3.6s_linear_infinite]"
+                style={{
+                  background: 'conic-gradient(#ef4444 0deg, #f59e0b 90deg, #10b981 180deg, #3b82f6 270deg, #ef4444 360deg)'
+                }}
               />
+              <div className="absolute inset-[1.5px] rounded-full bg-white dark:bg-slate-900 p-[1px] overflow-hidden">
+                <img
+                  src={
+                    photoSrc
+                      ? getMediaUrl(photoSrc)
+                      : `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                          t.name || 'Customer'
+                        )}&background=e0e7ff&color=1d4ed8`
+                  }
+                  alt={t.name}
+                  loading="lazy"
+                  draggable={false}
+                  onContextMenu={(e) => e.preventDefault()}
+                  onError={(e) => {
+                    e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                      t.name || 'Customer'
+                    )}&background=e0e7ff&color=1d4ed8`;
+                  }}
+                  className="w-full h-full rounded-full object-cover pointer-events-none select-none"
+                />
+                <div
+                  aria-hidden="true"
+                  onContextMenu={(e) => e.preventDefault()}
+                  className="absolute inset-0 z-10"
+                />
+              </div>
             </div>
           )}
 
@@ -315,7 +325,7 @@ export const TestimonialSection: React.FC<TestimonialSectionProps> = ({
               <h4 className="text-xs sm:text-[13px] md:text-sm font-extrabold text-slate-900 dark:text-white truncate">
                 {t.name}
               </h4>
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 fill-emerald-500/15 shrink-0" />
+              <BadgeCheck className="w-4 h-4 text-white fill-[#1d9bf0] shrink-0" aria-label="Verified Customer" />
             </div>
             <p className="text-[10px] sm:text-[11px] font-bold text-[#1d64f2] dark:text-sky-400 truncate leading-tight">
               {t.designation || (t as any).role || 'Verified Customer'}

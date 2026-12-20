@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CAROUSEL_IMAGES } from '../constants';
-import { ChevronRight, ChevronLeft, ArrowRight, BellRing, Sparkles, ShieldCheck, Zap, AlertTriangle, Briefcase, Megaphone, CreditCard, Info, Clock, X, ExternalLink, Layers, Star, FileText } from 'lucide-react';
+import { ChevronRight, ChevronLeft, ChevronDown, ChevronUp, ArrowRight, BellRing, Sparkles, ShieldCheck, Zap, AlertTriangle, Briefcase, Megaphone, CreditCard, Info, Clock, X, ExternalLink, Layers, Star, FileText, GraduationCap, Award, Users, Calendar, Link2 } from 'lucide-react';
 import { getMediaUrl } from '../src/api/axios';
 import api from '../src/api/axios';
 
@@ -66,6 +66,7 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
   const [startIndex, setStartIndex] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedNotice, setSelectedNotice] = useState<any | null>(null);
+  const [expandedNotices, setExpandedNotices] = useState<Record<string, boolean>>({});
   const [isAnimating, setIsAnimating] = useState(false);
   const [expandedNoticeId, setExpandedNoticeId] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -349,6 +350,76 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
   };
 
   // Helper to render icon (custom upload, emoji, or Lucide fallback with safe image error handling)
+  const renderOfficialNoticeEmblem = (msg: any) => {
+    if (msg.iconImage) {
+      return (
+        <img
+          src={getMediaUrl(msg.iconImage)}
+          alt={msg.title || 'Notice'}
+          className="w-10 h-10 object-contain rounded-full"
+        />
+      );
+    }
+
+    const hay = `${msg.title || ''} ${msg.shortDescription || ''} ${msg.noticeCategory || ''} ${msg.metaKeywords || ''}`.toLowerCase();
+
+    if (/\b(rrb|railway|railways)\b/.test(hay)) {
+      return (
+        <div className="w-11 h-11 rounded-full bg-gradient-to-br from-red-600 to-rose-700 text-white flex flex-col items-center justify-center shadow-sm border-2 border-red-200 select-none">
+          <span className="text-[7px] font-black tracking-tighter leading-none">INDIAN</span>
+          <span className="text-[6.5px] font-black tracking-tighter leading-none mt-0.5">RAILWAYS</span>
+        </div>
+      );
+    }
+
+    if (/\b(ssc|staff selection)\b/.test(hay)) {
+      return (
+        <div className="w-11 h-11 rounded-full bg-gradient-to-br from-amber-100 to-rose-100 border-2 border-amber-500 flex flex-col items-center justify-center shadow-sm select-none">
+          <span className="text-[11px] font-black text-rose-800 leading-none">SSC</span>
+          <span className="text-[6px] font-extrabold text-amber-800 uppercase tracking-wider mt-0.5">INDIA</span>
+        </div>
+      );
+    }
+
+    if (/\b(civil judge|judiciary|pcs j|high court|supreme court|court|law)\b/.test(hay)) {
+      return (
+        <div className="w-11 h-11 rounded-full bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-300 flex items-center justify-center shadow-sm select-none">
+          <span className="text-2xl leading-none" aria-hidden="true">⚖️</span>
+        </div>
+      );
+    }
+
+    if (/\b(upsc|uppsc|bpsc|mppsc|rpsc|ias|pcs)\b/.test(hay)) {
+      return (
+        <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#072668] to-[#1255cb] text-amber-300 border-2 border-amber-300/80 flex flex-col items-center justify-center shadow-sm select-none">
+          <Award className="w-4 h-4 text-amber-300" />
+          <span className="text-[7px] font-black tracking-wider text-white leading-none mt-0.5">
+            {/\bupsc\b/.test(hay) ? 'UPSC' : /\buppsc\b/.test(hay) ? 'UPPSC' : 'PSC'}
+          </span>
+        </div>
+      );
+    }
+
+    if (/\b(upessc|uptet|ctet|teacher|shikshak)\b/.test(hay)) {
+      return (
+        <div className="w-11 h-11 rounded-full bg-slate-100 border-2 border-slate-400 text-slate-800 flex flex-col items-center justify-center shadow-sm select-none">
+          <GraduationCap className="w-4.5 h-4.5 text-slate-800" />
+          <span className="text-[6px] font-black tracking-wider uppercase leading-none mt-0.5">EDU</span>
+        </div>
+      );
+    }
+
+    if (/\b(police|upprpb|constable|army|bsf|crpf|defence)\b/.test(hay)) {
+      return (
+        <div className="w-11 h-11 rounded-full bg-gradient-to-br from-blue-900 to-indigo-800 text-amber-300 border-2 border-amber-400 flex items-center justify-center shadow-sm select-none">
+          <ShieldCheck className="w-5 h-5 text-amber-300" />
+        </div>
+      );
+    }
+
+    return renderNoticeIcon(msg);
+  };
+
   const renderNoticeIcon = (msg: any) => {
     if (msg.iconImage) {
       return (
@@ -762,55 +833,83 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
       {/* SINGLE NOTICE DETAIL POPUP (Opens on Arrow/Card Click; Click Outside Closes) */}
       {selectedNotice && (
         <div
-          className="fixed inset-0 z-[110] flex items-center justify-center p-4 sm:p-6 text-slate-900 dark:text-white"
+          className="fixed inset-0 z-[110] flex items-center justify-center p-3 sm:p-6 text-slate-900 dark:text-white"
           onClick={() => setSelectedNotice(null)}
         >
-          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" />
+          <div className="absolute inset-0 bg-slate-900/65 backdrop-blur-sm transition-opacity" />
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-lg bg-[#fcfdfd] dark:bg-slate-900 rounded-[26px] shadow-2xl flex flex-col max-h-[85vh] overflow-hidden border border-slate-200 dark:border-slate-800 animate-in fade-in zoom-in-95 duration-200"
+            className="relative w-full max-w-2xl bg-[#fcfdfd] dark:bg-slate-900 rounded-[26px] shadow-2xl flex flex-col max-h-[88vh] overflow-hidden border-2 border-white/80 dark:border-slate-700 animate-in fade-in zoom-in-95 duration-200"
           >
-            {/* Header */}
-            <div className="bg-gradient-to-r from-[#062466] via-[#0b3b99] to-[#082c75] px-5 py-4 border-b-[2.5px] border-amber-400/90 flex items-center justify-between gap-3">
+            {/* Header (Navy Blue + Yellow Bottom Accent Line) */}
+            <div className="bg-gradient-to-r from-[#062466] via-[#0b3b99] to-[#082c75] px-4 sm:px-6 py-3.5 border-b-[3px] border-amber-400 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0 text-amber-300">
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-500/40 to-blue-700/60 border border-white/25 flex items-center justify-center shrink-0 text-amber-300 shadow-inner">
                   {renderNoticeIcon(selectedNotice)}
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap mb-1">
-                    <span className="inline-flex items-center gap-1 bg-rose-500 text-white text-[9px] font-black px-2 py-0.5 rounded-full uppercase">
-                      <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                      {selectedNotice.badge || 'LIVE'}
-                    </span>
-                    <span className="bg-white/20 text-amber-200 text-[9px] font-black px-2 py-0.5 rounded-full uppercase">
-                      {selectedNotice.type || 'SPECIAL'}
-                    </span>
+                    {(Array.isArray(selectedNotice.badges) && selectedNotice.badges.length > 0
+                      ? selectedNotice.badges
+                      : [selectedNotice.badge || 'LIVE', selectedNotice.type || 'IMPORTANT']
+                    ).map((b: string, idx: number) => {
+                      const upper = String(b || '').toUpperCase();
+                      if (upper === 'LIVE' || idx === 0 && upper === 'LIVE') {
+                        return (
+                          <span key={b + idx} className="inline-flex items-center gap-1 bg-rose-600 text-white text-[9px] font-black px-2.5 py-0.5 rounded-full uppercase shadow-xs">
+                            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                            {upper}
+                          </span>
+                        );
+                      }
+                      return (
+                        <span key={b + idx} className="bg-[#082a6b] text-amber-300 border border-amber-400/70 text-[9px] font-black px-2.5 py-0.5 rounded-full uppercase">
+                          {upper}
+                        </span>
+                      );
+                    })}
                   </div>
-                  <p className="text-[11px] font-semibold text-blue-100/90">Official Notice Details</p>
+                  <p className="text-sm sm:text-base font-black text-white tracking-tight truncate">
+                    {selectedNotice.noticeCategory ? `${selectedNotice.noticeCategory} Notice` : 'Official Notice'}
+                  </p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedNotice(null)}
-                className="p-2 bg-white/15 hover:bg-white/25 text-white rounded-full transition-colors cursor-pointer shrink-0"
-                aria-label="Close notice detail"
-              >
-                <X className="w-4 h-4" />
-              </button>
+
+              <div className="flex items-center gap-3 shrink-0">
+                <div className="hidden sm:flex items-center gap-2.5 pl-4 border-l border-white/20 text-white/95">
+                  <Briefcase className="w-5 h-5 text-blue-200" />
+                  <div className="text-left leading-tight">
+                    <p className="text-[11px] font-extrabold">{selectedNotice.noticeCategory || 'Official'}</p>
+                    <p className="text-[10px] font-semibold text-blue-200">Notification</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedNotice(null)}
+                  className="w-8 h-8 bg-white/15 hover:bg-white/25 text-white rounded-full transition-colors cursor-pointer flex items-center justify-center shrink-0"
+                  aria-label="Close notice detail"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             {/* Body */}
-            <div className="p-5 sm:p-6 overflow-y-auto space-y-4 custom-scroll">
-              <h3
-                style={{ color: selectedNotice.titleColor || undefined }}
-                className="text-lg sm:text-xl font-black text-slate-900 dark:text-white leading-snug"
-              >
-                {selectedNotice.title || (selectedNotice.text?.includes(':') ? selectedNotice.text.split(':')[0] : selectedNotice.text) || 'OFFICIAL NOTICE'}
-              </h3>
+            <div className="p-4 sm:p-6 overflow-y-auto space-y-4 custom-scroll">
+              {/* Highlighted Title Bar */}
+              <div className="bg-blue-50/90 dark:bg-blue-950/35 border-l-4 border-amber-400 rounded-r-2xl px-4 py-2.5">
+                <h3
+                  style={{ color: selectedNotice.titleColor || undefined }}
+                  className="text-base sm:text-xl font-black text-slate-900 dark:text-white leading-snug"
+                >
+                  {selectedNotice.title || (selectedNotice.text?.includes(':') ? selectedNotice.text.split(':')[0] : selectedNotice.text) || 'OFFICIAL NOTICE'}
+                </h3>
+              </div>
 
+              {/* Description */}
               <p
                 style={{ color: selectedNotice.descriptionColor || undefined }}
-                className="text-sm font-medium text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line"
+                className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line"
               >
                 {renderHighlightedText(
                   selectedNotice.description ||
@@ -820,110 +919,344 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
                 )}
               </p>
 
-              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between flex-wrap gap-3 text-xs text-slate-500 font-semibold">
-                <div className="flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-slate-400" />
-                  {selectedNotice.isLifetime ? (
-                    <span className="text-emerald-600 dark:text-emerald-400 font-bold">Lifetime Active</span>
-                  ) : selectedNotice.expiryDate ? (
-                    <span>Valid till: {new Date(selectedNotice.expiryDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-                  ) : (
-                    <span>Active Broadcast</span>
-                  )}
+              {/* 6-Card Key Information & Dates Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {selectedNotice.postName && (
+                  <div className="rounded-2xl bg-slate-100/80 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 px-3.5 py-2.5 flex items-center gap-2.5">
+                    <Users className="w-5 h-5 text-indigo-500 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400">Post Name</p>
+                      <p className="text-xs font-black text-slate-900 dark:text-white truncate">{selectedNotice.postName}</p>
+                    </div>
+                  </div>
+                )}
+
+                {selectedNotice.totalPosts && (
+                  <div className="rounded-2xl bg-amber-50/85 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-700/40 px-3.5 py-2.5 flex items-center gap-2.5">
+                    <Briefcase className="w-5 h-5 text-amber-500 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400">Total Posts</p>
+                      <p className="text-xs font-black text-slate-900 dark:text-white truncate">{selectedNotice.totalPosts}</p>
+                    </div>
+                  </div>
+                )}
+
+                {selectedNotice.qualification && (
+                  <div className="rounded-2xl bg-sky-50/85 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-700/40 px-3.5 py-2.5 flex items-center gap-2.5">
+                    <GraduationCap className="w-5 h-5 text-blue-600 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400">Qualification</p>
+                      <p className="text-xs font-black text-slate-900 dark:text-white truncate">{selectedNotice.qualification}</p>
+                    </div>
+                  </div>
+                )}
+
+                {selectedNotice.highestQualification && (
+                  <div className="rounded-2xl bg-slate-100/80 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 px-3.5 py-2.5 flex items-center gap-2.5">
+                    <Award className="w-5 h-5 text-amber-500 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400">Highest Qualification</p>
+                      <p className="text-xs font-black text-slate-900 dark:text-white truncate">{selectedNotice.highestQualification}</p>
+                    </div>
+                  </div>
+                )}
+
+                <div className="rounded-2xl bg-emerald-50/85 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-700/40 px-3.5 py-2.5 flex items-center gap-2.5">
+                  <Calendar className="w-5 h-5 text-emerald-600 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400">Application Start Date</p>
+                    <p className="text-xs font-black text-slate-900 dark:text-white truncate">
+                      {selectedNotice.startDate
+                        ? new Date(selectedNotice.startDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                        : 'Active Now'}
+                    </p>
+                  </div>
                 </div>
 
-                {renderActionButton(selectedNotice, true)}
+                <div className="rounded-2xl bg-rose-50/85 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-700/40 px-3.5 py-2.5 flex items-center gap-2.5">
+                  <Calendar className="w-5 h-5 text-rose-600 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold text-rose-600 dark:text-rose-400">Last Date to Apply</p>
+                    <p className="text-xs font-black text-rose-700 dark:text-rose-300 truncate">
+                      {selectedNotice.isLifetime
+                        ? 'Lifetime Active'
+                        : selectedNotice.expiryDate
+                          ? new Date(selectedNotice.expiryDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                          : 'Active Broadcast'}
+                    </p>
+                  </div>
+                </div>
               </div>
+
+              {/* Bottom Centered Action CTA */}
+              {selectedNotice.actionUrl && (
+                <div className="pt-2 flex items-center gap-3">
+                  <span className="hidden sm:block flex-1 h-px bg-blue-200/70 dark:bg-slate-700" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const url = String(selectedNotice.actionUrl).trim();
+                      setSelectedNotice(null);
+                      if (/^https?:\/\//i.test(url)) {
+                        window.open(url, '_blank', 'noopener,noreferrer');
+                      } else {
+                        navigate(url.startsWith('/') ? url : `/${url}`);
+                      }
+                    }}
+                    className={`px-6 py-3 rounded-full text-white font-black text-xs sm:text-sm tracking-wide shadow-lg shadow-blue-600/25 hover:brightness-105 transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                      selectedNotice.actionButtonStyle === 'gradient'
+                        ? ''
+                        : 'bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600'
+                    }`}
+                    style={
+                      selectedNotice.actionButtonStyle === 'gradient'
+                        ? { background: 'linear-gradient(90deg, #06b6d4 0%, #2563eb 40%, #7c3aed 80%, #ec4899 100%)' }
+                        : undefined
+                    }
+                  >
+                    <Link2 className="w-4 h-4" />
+                    <span>{selectedNotice.actionText || 'For More Details, Visit Official Website'}</span>
+                    <ExternalLink className="w-4 h-4" />
+                  </button>
+                  <span className="hidden sm:block flex-1 h-px bg-blue-200/70 dark:bg-slate-700" />
+                </div>
+              )}
             </div>
           </div>
         </div>
       )}
 
-      {/* ALL NOTICES MODAL (FULL VIEW) */}
+      {/* ALL NOTICES MODAL (FULL VIEW WITH EXPANDABLE ACCORDION CARDS) */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 text-slate-900 dark:text-white">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 text-slate-900 dark:text-white">
           <div
-            className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"
+            className="absolute inset-0 bg-slate-900/65 backdrop-blur-sm transition-opacity"
             onClick={() => setIsModalOpen(false)}
           />
-          <div className="relative w-full max-w-2xl bg-[#fcfdfd] dark:bg-slate-900 rounded-[28px] md:rounded-[32px] shadow-2xl flex flex-col max-h-[85vh] overflow-hidden border border-slate-200 dark:border-slate-800 animate-in fade-in zoom-in-95 duration-300">
-            
-            {/* Modal Header */}
-            <div className="flex items-center justify-between p-5 md:p-6 border-b border-slate-100 dark:border-slate-800 shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-red-50 dark:bg-red-500/10 rounded-2xl shadow-sm text-red-500">
-                  <AlertTriangle className="w-6 h-6 text-red-500" strokeWidth={2.2} />
+          <div className="relative w-full max-w-3xl bg-[#eef4fc] dark:bg-slate-900 rounded-[28px] shadow-2xl flex flex-col max-h-[88vh] overflow-hidden border-2 border-white/80 dark:border-slate-700 animate-in fade-in zoom-in-95 duration-300">
+
+            {/* Deep Navy Blue Header (Matching Screenshot) */}
+            <div className="bg-gradient-to-r from-[#062466] via-[#0b3b99] to-[#082c75] px-5 py-3.5 text-white flex items-center justify-between gap-3 shrink-0 shadow-md">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                  <Megaphone className="w-5 h-5 text-white" />
                 </div>
-                <div>
-                  <h3 className="font-extrabold text-[22px] tracking-tight leading-none">Active Notices</h3>
-                  <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mt-1">
-                    {totalNotices} official broadcast{totalNotices !== 1 ? 's' : ''} currently live
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="font-black text-lg sm:text-xl tracking-tight leading-none">Active Notices</h3>
+                    <span className="bg-rose-600 text-white text-[9px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-xs">
+                      LIVE
+                    </span>
+                  </div>
+                  <p className="text-[11px] font-semibold text-blue-100/90 mt-1 truncate">
+                    {totalNotices} Official Notification{totalNotices !== 1 ? 's' : ''} Currently Live
                   </p>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="p-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors cursor-pointer"
+                className="px-3.5 py-1.5 bg-white hover:bg-blue-50 text-slate-800 rounded-full text-xs font-extrabold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 shadow-sm"
                 aria-label="Close modal"
               >
-                <X className="w-5 h-5 text-slate-600 dark:text-slate-300" />
+                <span>Close</span>
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            {/* Modal Content - Scrollable with shrink-0 non-collapsing cards */}
-            <div className="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col gap-3.5 custom-scroll">
+            {/* Modal Content - Accordion Cards */}
+            <div className="flex-1 overflow-y-auto p-3.5 sm:p-5 flex flex-col gap-3 custom-scroll">
               {allActiveMessages.length > 0 ? (
                 allActiveMessages.map((msg, idx) => {
+                  const cardKey = String(msg._id || msg.id || idx);
+                  const isExpanded = expandedNotices[cardKey] !== undefined ? expandedNotices[cardKey] : idx === 0;
                   const noticeTitle = msg.title || (msg.text?.includes(':') ? msg.text.split(':')[0] : msg.text) || 'OFFICIAL NOTICE';
                   const descriptionText = msg.description || msg.shortDescription || (msg.text?.includes(':') ? msg.text.split(':')[1] : msg.text) || '';
+                  const badgesToShow: string[] = Array.isArray(msg.badges) && msg.badges.length > 0
+                    ? msg.badges
+                    : [msg.badge || 'LIVE', msg.type || 'SPECIAL'];
 
                   return (
                     <div
-                      key={msg._id || msg.id || idx}
-                      className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-800 shadow-[0_4px_20px_rgba(0,0,0,0.04)] border border-slate-100 dark:border-slate-700/80 flex gap-3.5 sm:gap-4 items-start relative shrink-0 transition-all hover:border-blue-200 dark:hover:border-blue-500/30"
+                      key={cardKey}
+                      className={`rounded-2xl bg-white dark:bg-slate-800 shadow-[0_4px_18px_rgba(15,23,42,0.06)] border transition-all shrink-0 overflow-hidden ${
+                        isExpanded
+                          ? 'border-blue-300 dark:border-blue-500/40'
+                          : 'border-slate-200/80 dark:border-slate-700/80 hover:border-blue-200'
+                      }`}
                     >
-                      <div className="shrink-0 w-11 h-11 sm:w-12 sm:h-12 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-700/80 shadow-sm flex items-center justify-center z-10">
-                        {renderNoticeIcon(msg)}
-                      </div>
-
-                      <div className="flex-1 min-w-0 z-10">
-                        <div className="flex items-center justify-between mb-1.5 flex-wrap gap-2">
-                          <h4
-                            style={{ color: msg.titleColor || undefined }}
-                            className="text-[#0f172a] dark:text-white font-extrabold text-[14px] sm:text-[15px] uppercase tracking-tight"
-                          >
-                            {noticeTitle}
-                          </h4>
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="bg-[#fff1f2] dark:bg-rose-500/15 text-[#f43f5e] dark:text-rose-400 text-[9px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-                              {msg.badge || 'LIVE'}
-                            </span>
-                            {renderCategoryBadge(msg.type || 'Important')}
+                      {/* Top Card Summary Header */}
+                      <div className="p-3.5 sm:p-4 flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-3 min-w-0 flex-1">
+                          <div className="shrink-0 w-11 h-11 rounded-full bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center">
+                            {renderOfficialNoticeEmblem(msg)}
                           </div>
-                        </div>
 
-                        <p
-                          style={{ color: msg.descriptionColor || undefined }}
-                          className="text-[12px] sm:text-[13px] font-medium text-slate-600 dark:text-slate-300 leading-relaxed mb-3"
-                        >
-                          {renderHighlightedText(descriptionText)}
-                        </p>
+                          <div className="min-w-0 flex-1">
+                            <h4
+                              style={{ color: msg.titleColor || undefined }}
+                              className="text-slate-900 dark:text-white font-black text-sm sm:text-[15px] leading-snug"
+                            >
+                              {noticeTitle}
+                            </h4>
 
-                        <div className="flex items-center justify-between pt-2.5 border-t border-slate-100 dark:border-slate-700/60 flex-wrap gap-2 text-[11px] text-slate-400 font-semibold">
-                          <div className="flex items-center gap-2">
-                            <Clock className="w-3.5 h-3.5 text-slate-400" />
-                            {msg.isLifetime ? (
-                              <span className="text-emerald-600 dark:text-emerald-400 font-bold">Lifetime Active</span>
-                            ) : msg.expiryDate ? (
-                              <span>Expires: {new Date(msg.expiryDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-                            ) : (
-                              <span>Active</span>
+                            <div className="flex items-center gap-1.5 flex-wrap mt-1">
+                              {badgesToShow.map((b: string, bIdx: number) => {
+                                const upper = String(b || '').toUpperCase();
+                                const badgeCls =
+                                  upper === 'LIVE' ? 'bg-rose-600 text-white' :
+                                  upper === 'SPECIAL' ? 'bg-purple-600 text-white' :
+                                  upper === 'IMPORTANT' ? 'bg-amber-500 text-slate-950' :
+                                  upper === 'ALERT' ? 'bg-red-600 text-white' :
+                                  upper === 'SCHEME' ? 'bg-blue-600 text-white' :
+                                  'bg-indigo-600 text-white';
+                                return (
+                                  <span key={b + bIdx} className={`text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider ${badgeCls}`}>
+                                    {upper}
+                                  </span>
+                                );
+                              })}
+                              {msg.totalPosts && (
+                                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                                  | {msg.totalPosts} Posts
+                                </span>
+                              )}
+                              {msg.noticeCategory && (
+                                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                                  | {msg.noticeCategory}
+                                </span>
+                              )}
+                            </div>
+
+                            {!isExpanded && (
+                              <p
+                                style={{ color: msg.descriptionColor || undefined }}
+                                className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate mt-1.5"
+                              >
+                                {msg.shortDescription || descriptionText}
+                              </p>
                             )}
                           </div>
-
-                          {renderActionButton(msg, true)}
                         </div>
+
+                        <button
+                          type="button"
+                          onClick={() => setExpandedNotices((prev) => ({ ...prev, [cardKey]: !isExpanded }))}
+                          className={`shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-extrabold flex items-center gap-1 transition-all cursor-pointer ${
+                            isExpanded
+                              ? 'bg-blue-600 text-white shadow-sm hover:bg-blue-700'
+                              : 'bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 hover:bg-blue-50 hover:text-blue-700'
+                          }`}
+                        >
+                          <span>{isExpanded ? 'Hide Details' : 'View Details'}</span>
+                          {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                        </button>
                       </div>
+
+                      {/* Expanded Details Body */}
+                      {isExpanded && (
+                        <div className="px-3.5 sm:px-4 pb-4 pt-0 space-y-3 animate-in fade-in duration-200">
+                          <div className="rounded-xl bg-slate-50/90 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700 p-3">
+                            <p
+                              style={{ color: msg.descriptionColor || undefined }}
+                              className="text-xs font-medium text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line"
+                            >
+                              {renderHighlightedText(descriptionText)}
+                            </p>
+                          </div>
+
+                          {(msg.postName || msg.totalPosts || msg.qualification || msg.highestQualification) && (
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                              {msg.postName && (
+                                <div className="rounded-xl bg-slate-100/80 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-700 p-2.5 flex items-center gap-2">
+                                  <Users className="w-4 h-4 text-blue-600 shrink-0" />
+                                  <div className="min-w-0">
+                                    <p className="text-[9px] font-bold text-slate-500">Post</p>
+                                    <p className="text-[11px] font-black text-slate-900 dark:text-white truncate">{msg.postName}</p>
+                                  </div>
+                                </div>
+                              )}
+                              {msg.totalPosts && (
+                                <div className="rounded-xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-700/40 p-2.5 flex items-center gap-2">
+                                  <Briefcase className="w-4 h-4 text-amber-500 shrink-0" />
+                                  <div className="min-w-0">
+                                    <p className="text-[9px] font-bold text-slate-500">Total Posts</p>
+                                    <p className="text-[11px] font-black text-slate-900 dark:text-white truncate">{msg.totalPosts}</p>
+                                  </div>
+                                </div>
+                              )}
+                              {msg.qualification && (
+                                <div className="rounded-xl bg-sky-50/90 dark:bg-sky-950/30 border border-sky-200/60 dark:border-sky-700/40 p-2.5 flex items-center gap-2">
+                                  <GraduationCap className="w-4 h-4 text-blue-600 shrink-0" />
+                                  <div className="min-w-0">
+                                    <p className="text-[9px] font-bold text-slate-500">Qualification</p>
+                                    <p className="text-[11px] font-black text-slate-900 dark:text-white truncate">{msg.qualification}</p>
+                                  </div>
+                                </div>
+                              )}
+                              {msg.highestQualification && (
+                                <div className="rounded-xl bg-slate-100/80 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-700 p-2.5 flex items-center gap-2">
+                                  <Award className="w-4 h-4 text-amber-500 shrink-0" />
+                                  <div className="min-w-0">
+                                    <p className="text-[9px] font-bold text-slate-500">Highest Qual.</p>
+                                    <p className="text-[11px] font-black text-slate-900 dark:text-white truncate">{msg.highestQualification}</p>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-center">
+                            <div className="rounded-xl bg-emerald-50/90 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-700/40 px-3 py-2 flex items-center gap-2">
+                              <Calendar className="w-4 h-4 text-emerald-600 shrink-0" />
+                              <div className="min-w-0">
+                                <p className="text-[9px] font-bold text-slate-500">Application Start</p>
+                                <p className="text-[11px] font-black text-slate-900 dark:text-white truncate">
+                                  {msg.startDate
+                                    ? new Date(msg.startDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                                    : 'Active Now'}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="rounded-xl bg-rose-50/90 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-700/40 px-3 py-2 flex items-center gap-2">
+                              <Calendar className="w-4 h-4 text-rose-600 shrink-0" />
+                              <div className="min-w-0">
+                                <p className="text-[9px] font-bold text-rose-600">Last Date to Apply</p>
+                                <p className="text-[11px] font-black text-rose-700 dark:text-rose-300 truncate">
+                                  {msg.isLifetime
+                                    ? 'Lifetime Active'
+                                    : msg.expiryDate
+                                      ? new Date(msg.expiryDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                                      : 'Active'}
+                                </p>
+                              </div>
+                            </div>
+
+                            {msg.actionUrl ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const url = String(msg.actionUrl).trim();
+                                  setIsModalOpen(false);
+                                  if (/^https?:\/\//i.test(url)) {
+                                    window.open(url, '_blank', 'noopener,noreferrer');
+                                  } else {
+                                    navigate(url.startsWith('/') ? url : `/${url}`);
+                                  }
+                                }}
+                                className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:brightness-105 text-white font-black text-[11px] flex items-center justify-center gap-1.5 shadow-md shadow-blue-600/20 cursor-pointer"
+                              >
+                                <Link2 className="w-3.5 h-3.5 shrink-0" />
+                                <span className="truncate">{msg.actionText || 'View Full Details'}</span>
+                                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                              </button>
+                            ) : (
+                              <div className="text-[11px] font-bold text-slate-400 text-center">Official Broadcast</div>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })
@@ -934,9 +1267,6 @@ export const Hero: React.FC<HeroProps> = ({ messages = [], slides = [] }) => {
                 </div>
               )}
             </div>
-
-            {/* Modal Bottom gradient decoration */}
-            <div className="h-1.5 w-full bg-gradient-to-r from-[#f43f5e] via-[#f97316] to-[#0ea5e9]" />
           </div>
         </div>
       )}

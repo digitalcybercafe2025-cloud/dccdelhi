@@ -174,6 +174,9 @@ const createNotice = async (req, res) => {
         if (data.order !== undefined) data.order = Number(data.order);
         if (data.startDate === '') data.startDate = null;
         if (data.expiryDate === '') data.expiryDate = null;
+        if (typeof data.badges === 'string') {
+            try { data.badges = JSON.parse(data.badges); } catch { data.badges = data.badges.split(',').map(b => b.trim()).filter(Boolean); }
+        }
         const notice = await LiveNotice.create(data);
         res.status(201).json({ success: true, data: notice });
     } catch (error) {
@@ -199,6 +202,9 @@ const updateNotice = async (req, res) => {
         if (data.order !== undefined) data.order = Number(data.order);
         if (data.startDate === '') data.startDate = null;
         if (data.expiryDate === '') data.expiryDate = null;
+        if (typeof data.badges === 'string') {
+            try { data.badges = JSON.parse(data.badges); } catch { data.badges = data.badges.split(',').map(b => b.trim()).filter(Boolean); }
+        }
         const notice = await LiveNotice.findByIdAndUpdate(req.params.id, data, { new: true });
         if (!notice) return res.status(404).json({ success: false, message: 'Notice not found' });
         res.json({ success: true, data: notice });

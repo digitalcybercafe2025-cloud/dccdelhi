@@ -5,8 +5,10 @@ const liveNoticeSchema = new mongoose.Schema({
     description: { type: String, required: true },
     shortDescription: { type: String },
     type: { type: String, default: 'Important' }, // Important, Special, Alert, Festival, Scheme, Offer
+    noticeCategory: { type: String, default: 'Job Vacancy' },
     badge: { type: String, default: 'LIVE' },
-    icon: { type: String, default: 'Zap' }, // Lucide icon or emoji
+    badges: { type: [String], default: ['LIVE'] },
+    icon: { type: String, default: '⚡' }, // Lucide icon or emoji
     iconType: { type: String, enum: ['emoji', 'lucide', 'image'], default: 'emoji' },
     iconImage: { type: String }, // uploaded image URL
     status: { type: Boolean, default: true },
@@ -20,6 +22,11 @@ const liveNoticeSchema = new mongoose.Schema({
     titleColor: { type: String, default: '' }, // custom font color for Title
     descriptionColor: { type: String, default: '' }, // custom font color for Description
     actionButtonStyle: { type: String, default: 'blue' }, // 'blue' or 'gradient'
+    postName: { type: String, default: '' },
+    totalPosts: { type: String, default: '' },
+    qualification: { type: String, default: '' },
+    highestQualification: { type: String, default: '' },
+    metaKeywords: { type: String, default: '' },
 }, { timestamps: true });
 
 module.exports = mongoose.model('LiveNotice', liveNoticeSchema);
